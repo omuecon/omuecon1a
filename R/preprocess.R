@@ -55,7 +55,7 @@ verify_student_excel <- function(f, faculty) {
     warning(
       basename(f), "... ",
       "\u6559\u54e1\u304c\u8131\u843d\u3057\u3066\u3044\u307e\u3059: ",
-      paste(faculty[nonexistent_row, cols$admin$fcname], collapse = ", "),
+      paste(faculty[[cols$admin$fcname]][nonexistent_row], collapse = ", "),
       call. = FALSE
     )
 
@@ -81,7 +81,7 @@ verify_professor_excel <- function(f, students) {
     warning(
       basename(f), "... ",
       "\u5fc5\u9808\u5217\u304c\u3042\u308a\u307e\u305b\u3093\u3002: ",
-      paste(.required_cols_fc[nonexistent_col], sep = ", "),
+      paste(.required_cols_fc[nonexistent_col], collapse = ", "),
       call. = FALSE
     )
 
@@ -100,7 +100,7 @@ verify_professor_excel <- function(f, students) {
     warning(
       basename(f), "... ",
       "\u5b66\u751f\u304c\u8131\u843d\u3057\u3066\u3044\u307e\u3059: ",
-      paste(students[nonexistent_row, cols$admin$stid], sep = ", "),
+      paste(students[[cols$admin$stid]][nonexistent_row], collapse = ", "),
       call. = FALSE
     )
     return(FALSE)

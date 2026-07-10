@@ -72,7 +72,7 @@ step2_action <- function(rv, input, output, session) {
                            col_types = the$col_types$admin_st)
   faculty_xlsx <- tryRead(rv[["faculty-list"]],
                           "ゼミ一覧のエクセルファイルが指定されていません。",
-                          cl_types = the$col_types$admin_fc)
+                          col_types = the$col_types$admin_fc)
 
   util <- matching_utils(
     student_list = students_xlsx,
