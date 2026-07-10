@@ -54,6 +54,24 @@ tryAlert <- function() {
 }
 
 
+# 名前付きの col_types スペックを、実ファイルのヘッダ順に合わせて解決する。
+# スカラー ("text" 等) や名前なし・NULL はそのまま返す（従来挙動）。
+# 名前付きの場合は、一致した列だけ型を適用し、未知の列は "guess" にする
+# ことで、管理データに列が追加・並べ替えされても崩れないようにする。
+resolve_col_types <- function(path, col_types) {
+  if (is.null(col_types) || is.null(names(col_types))) {
+    return(col_types)
+  }
+
+  header <- names(readxl::read_excel(path, n_max = 0))
+  out <- rep("guess", length(header))
+  hit <- match(names(col_types), header)
+  ok <- !is.na(hit)
+  out[hit[ok]] <- col_types[ok]
+  out
+}
+
+
 tryRead <- function(file, msg, title = "Error!", ...) {
 
   ddd <- list(...)
@@ -61,8 +79,8 @@ tryRead <- function(file, msg, title = "Error!", ...) {
   if (!is.null(file) && length(ext <- xfun::file_ext(file)) > 0) {
     reader <- switch(
       ext,
-      xlsx = function(x) readxl::read_xlsx(x, col_types = ddd$col_types),
-      xls = function(x) readxl::read_xls(x, col_types = ddd$col_types),
+      xlsx = function(x) readxl::read_xlsx(x, col_types = resolve_col_types(x, ddd$col_types)),
+      xls = function(x) readxl::read_xls(x, col_types = resolve_col_types(x, ddd$col_types)),
       rds = function(x) readRDS(x)
     )
 

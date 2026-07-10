@@ -32,7 +32,8 @@ read_professor_excel <- function(f, students) {
     range = cols$seminar_meta$sh_opt_rng
   )
 
-  use_gpa <- param[1, cols$seminar_meta$sh_opt_col, drop = TRUE]
+  # チェック欄が空欄・非論理値のときは GPA 未使用として扱う（NA で落とさない）
+  use_gpa <- isTRUE(as.logical(param[1, cols$seminar_meta$sh_opt_col, drop = TRUE]))
   x <- readxl::read_excel(f, sheet = cols$seminar_meta$sh_eval)
 
   if (use_gpa) {
