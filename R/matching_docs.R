@@ -105,8 +105,10 @@ moodle_page <- function(df, outdir, step, template_file = NULL) {
     template <- readLines(pkg_file("template", template_file))
   }
 
-  dir.create(tdir <- tempfile(pattern = "dir-"))
-  on.exit(unlink(tdir), add = TRUE)
+  # 氏名を含む中間ファイルをローカルの一時フォルダに書かないよう、
+  # 出力先フォルダの配下に一時フォルダを作る
+  dir.create(tdir <- tempfile(pattern = ".tmp-", tmpdir = outdir))
+  on.exit(unlink(tdir, recursive = TRUE), add = TRUE)
 
   display <- if (step == 4) {
     df$display |>

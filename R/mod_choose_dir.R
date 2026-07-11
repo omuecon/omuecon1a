@@ -27,7 +27,7 @@ choose_dir_server <- function(id, rv, root_id = NULL) {
     dir_path <- reactiveVal()
 
     if (is.null(root_id)) {
-      base_dir(c(home = path.expand("~")))
+      base_dir(default_roots())
     } else {
       observe({
         req(rv[[root_id]])

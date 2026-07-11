@@ -2,6 +2,13 @@ pkg_file <- function(..., pkg = .packageName) {
   system.file(..., package = pkg, mustWork = TRUE)
 }
 
+# フォルダ・ファイル選択の基点。ホームに加えてマウント済みボリューム
+# (Windows ではネットワークドライブを含む全ドライブレター) を列挙する。
+default_roots <- function() {
+  volumes <- tryCatch(shinyFiles::getVolumes()(), error = function(e) NULL)
+  c(c(home = path.expand("~")), volumes)
+}
+
 n_checked <- function(x) {
   if (is.null(x)) 0 else length(x)
 }
