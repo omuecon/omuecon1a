@@ -28,16 +28,7 @@ step0_ui <- function() {
         # btn_result
         p("出力先"),
         choose_dir_ui("results-dir", "選択", "出力保存フォルダを選んでください。",
-                      value = path_exists(the$cfg[["results-dir"]])),
-
-        # slots
-        h5("ゼミ定員"),
-        textInput(
-          "slots",
-          label = NULL,
-          value = the$cfg$slots %||% 10,
-          width = "100%"
-        )
+                      value = path_exists(the$cfg[["results-dir"]]))
       )
     )
   )

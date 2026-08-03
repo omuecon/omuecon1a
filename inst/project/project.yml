@@ -19,7 +19,6 @@
 
 
 # Page Option
-slots: 10
 digits: 8
 "random-seed": 12345
 "step2-template": {{ project_dir }}/Template/step2_template.Rmd

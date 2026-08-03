@@ -87,6 +87,11 @@ step3_action <- function(rv, input, output, session) {
                           "ゼミ一覧のエクセルファイルが指定されていません。",
                           col_types = the$col_types$admin_fc)
 
+  if (!is.null(msg <- slots_problem(faculty_xlsx))) {
+    shinyalert::shinyalert(title = "Error!", text = msg)
+    return(NULL)
+  }
+
   rds <- tryRead(file.path(rv[["results-dir"]], "step2.rds"),
                   "step2.rds が指定されていません。")
 
@@ -148,7 +153,7 @@ step3_action <- function(rv, input, output, session) {
     dplyr::group_by(.data[[cols$match$seminar]]) |>
     dplyr::mutate(!!cols$main$num := dplyr::row_number()) |>
     dplyr::ungroup() |>
-    dplyr::select(-!!cols$admin$gpa)
+    dplyr::select(-dplyr::any_of(c(cols$admin$gpa, cols$admin$slots)))
 
 
   ## 掲示用の配属ゼミ一覧
@@ -171,8 +176,8 @@ step3_action <- function(rv, input, output, session) {
                                      !!cols$main$fcname == !!cols$admin$fcname))  |>
     dplyr::mutate(
       !!cols$notfull$openslots := ifelse(is.na(.data[[.num_matched]]),
-                                         rv[["slots"]],
-                                         rv[["slots"]] - .data[[.num_matched]])) |>
+                                         .data[[cols$admin$slots]],
+                                         .data[[cols$admin$slots]] - .data[[.num_matched]])) |>
     dplyr::arrange(match(.data[[cols$match$seminar]],
                          faculty_xlsx |> dplyr::pull(!!cols$admin$fcid))) |>
     dplyr::select(!!cols$notfull$seminar := !!cols$main$fcname,
@@ -208,8 +213,7 @@ step3_action <- function(rv, input, output, session) {
   )
 
   ## 文書作成
-  slots <- max(rv[["slots"]], df$main[[cols$main$num]])
-  wide <- wide_table(df, faculty_xlsx, slots = slots)
+  wide <- wide_table(df, faculty_xlsx)
 
 
   ## 掲示確認用

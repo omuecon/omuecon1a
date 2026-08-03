@@ -63,7 +63,6 @@ options_server <- function(rv, input, output, session) {
   }) |>
     bindEvent(input[["reset-indexeddb"]])
 
-  observe(rv[["slots"]] <- as.integer(input$slots))
   observe(rv[["digits"]] <- as.integer(input$digits))
   observe(rv[["random-seed"]] <- as.integer(input[["random-seed"]]))
 

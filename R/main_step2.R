@@ -74,6 +74,11 @@ step2_action <- function(rv, input, output, session) {
                           "ゼミ一覧のエクセルファイルが指定されていません。",
                           col_types = the$col_types$admin_fc)
 
+  if (!is.null(msg <- slots_problem(faculty_xlsx))) {
+    shinyalert::shinyalert(title = "Error!", text = msg)
+    return(NULL)
+  }
+
   util <- matching_utils(
     student_list = students_xlsx,
     faculty_list = faculty_xlsx,
@@ -83,8 +88,8 @@ step2_action <- function(rv, input, output, session) {
     seed = rv[["random-seed"]]
   )
 
-  # DAアルゴリズムによるマッチング
-  result <- matching_compute(util, slots = rv[["slots"]])
+  # DAアルゴリズムによるマッチング（定員はゼミ一覧の定員列から）
+  result <- matching_compute(util, slots = faculty_xlsx[[the$cols$admin$slots]])
   df <- match_table(util, result, students_xlsx, faculty_xlsx)
 
   # 結果の保存
@@ -100,7 +105,7 @@ step2_action <- function(rv, input, output, session) {
 
   ## 文書作成
 
-  wide <- wide_table(df, faculty_xlsx, rv[["slots"]])
+  wide <- wide_table(df, faculty_xlsx)
 
   readr::write_excel_csv(
     df$notfull,

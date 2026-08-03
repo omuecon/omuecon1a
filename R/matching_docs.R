@@ -1,3 +1,14 @@
+# matchingR の matched.colleges は定員がスカラーだと行列 (ゼミ x 枠)、
+# ベクトルだとゼミごとのリストで返るため、両対応でマッチ数を数える
+matched_count <- function(matched_colleges) {
+  if (is.list(matched_colleges)) {
+    vapply(matched_colleges, function(x) sum(!is.na(x)), integer(1))
+  } else {
+    rowSums(!is.na(matched_colleges))
+  }
+}
+
+
 match_table <- function(util, result, students_xlsx, faculty_xlsx) {
   cols <- the$cols
   df <- list()
@@ -26,10 +37,13 @@ match_table <- function(util, result, students_xlsx, faculty_xlsx) {
     dplyr::group_by(!!.seminar) |>
     dplyr::mutate(!!cols$main$num := dplyr::row_number()) |>
     dplyr::ungroup() |>
-    dplyr::select(-!!cols$admin$gpa)
+    dplyr::select(-dplyr::any_of(c(cols$admin$gpa, cols$admin$slots)))
 
   df$notfull <- faculty_xlsx |>
-    dplyr::mutate(!!cols$notfull$openslots := rowSums(is.na(result$matched.colleges))) |>
+    dplyr::mutate(
+      !!cols$notfull$openslots :=
+        .data[[cols$admin$slots]] - matched_count(result$matched.colleges)
+    ) |>
     dplyr::select(!!cols$notfull$seminar := !!cols$admin$fcname,
                   !!cols$notfull$openslots) |>
     dplyr::filter(.data[[cols$notfull$openslots]] > 0)
@@ -45,12 +59,13 @@ match_table <- function(util, result, students_xlsx, faculty_xlsx) {
 }
 
 
-wide_table <- function(df, faculty_xlsx, slots) {
+wide_table <- function(df, faculty_xlsx) {
   cols <- the$cols
   main <- df$main
 
-  ## 通番列を作成
-  wide_id <- tibble::tibble(!!cols$wide$num := seq_len(slots))
+  ## 通番列を作成（最大定員と実際の配属数の大きい方まで）
+  n_rows <- max(faculty_xlsx[[cols$admin$slots]], main[[cols$main$num]])
+  wide_id <- tibble::tibble(!!cols$wide$num := seq_len(n_rows))
 
   ## 教員ごとに列を作成、中身は空
   for (prof in faculty_xlsx[[cols$admin$fcname]]) {
