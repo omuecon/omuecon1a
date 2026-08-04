@@ -56,8 +56,13 @@ integer_breaks <- function(n = 5, ...) {
 }
 
 
-tryAlert <- function() {
-
+# 問題メッセージが NULL でなければアラートを表示して TRUE を返す
+alert_problem <- function(msg, title = "Error!") {
+  if (is.null(msg)) {
+    return(FALSE)
+  }
+  shinyalert::shinyalert(title = title, text = msg)
+  TRUE
 }
 
 

@@ -59,6 +59,37 @@ match_table <- function(util, result, students_xlsx, faculty_xlsx) {
 }
 
 
+# 配属数と定員から空きゼミ一覧を作る。空きなし・定員超過のゼミも含めた
+# 全ゼミ分を返し、公表用の絞り込み (空き枠 > 0) は呼び出し側で行う。
+# ゼミ一覧との突合は ID のみで行い、教員名は現在のゼミ一覧の値を使う
+# （ステップ間で教員名を修正しても対応が外れないようにするため）。
+notfull_table <- function(main, faculty_xlsx, exclude_starred = FALSE) {
+  cols <- the$cols
+  .num_matched <- "num_matched"
+
+  if (exclude_starred) {
+    main <- main |>
+      dplyr::filter(!startsWith(.data[[cols$match$student]], "*"))
+  }
+
+  main |>
+    dplyr::group_by(.data[[cols$match$seminar]]) |>
+    dplyr::summarize(!!.num_matched := dplyr::n(), .groups = "drop") |>
+    dplyr::right_join(
+      faculty_xlsx,
+      dplyr::join_by(!!cols$match$seminar == !!cols$admin$fcid)
+    ) |>
+    dplyr::arrange(match(.data[[cols$match$seminar]],
+                         faculty_xlsx |> dplyr::pull(!!cols$admin$fcid))) |>
+    dplyr::mutate(
+      !!cols$notfull$openslots :=
+        .data[[cols$admin$slots]] - dplyr::coalesce(.data[[.num_matched]], 0L)
+    ) |>
+    dplyr::select(!!cols$notfull$seminar := !!cols$admin$fcname,
+                  !!cols$notfull$openslots)
+}
+
+
 wide_table <- function(df, faculty_xlsx) {
   cols <- the$cols
   main <- df$main

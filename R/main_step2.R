@@ -74,8 +74,7 @@ step2_action <- function(rv, input, output, session) {
                           "ゼミ一覧のエクセルファイルが指定されていません。",
                           col_types = the$col_types$admin_fc)
 
-  if (!is.null(msg <- slots_problem(faculty_xlsx))) {
-    shinyalert::shinyalert(title = "Error!", text = msg)
+  if (alert_problem(slots_problem(faculty_xlsx, students_xlsx))) {
     return(NULL)
   }
 

@@ -34,7 +34,9 @@ warn_invalid <- function(file, reason, items) {
 
 # ゼミ一覧 (faculty.xlsx) の定員列を検証する。
 # 問題があれば説明文字列を、なければ NULL を返す。
-slots_problem <- function(faculty_xlsx) {
+# students_xlsx を渡すと総定員が学生数を満たすかも確認する
+# （不足すると未配属 (NA) の学生が生じるため、マッチング前に必須）。
+slots_problem <- function(faculty_xlsx, students_xlsx = NULL) {
   cols <- the$cols
 
   if (!cols$admin$slots %in% names(faculty_xlsx)) {
@@ -50,7 +52,31 @@ slots_problem <- function(faculty_xlsx) {
     ))
   }
 
+  if (!is.null(students_xlsx) && sum(slots) < nrow(students_xlsx)) {
+    return(paste0(
+      "総定員 (", sum(slots), ") が学生数 (", nrow(students_xlsx),
+      ") より少ないため、全員を配属できません。定員を見直してください。"
+    ))
+  }
+
   NULL
+}
+
+
+# 空きゼミ一覧に定員超過（空き枠が負）のゼミがあれば説明文字列を、
+# なければ NULL を返す。
+overcap_problem <- function(notfull) {
+  cols <- the$cols
+
+  over <- notfull[[cols$notfull$openslots]] < 0
+  if (!any(over)) {
+    return(NULL)
+  }
+
+  paste0(
+    "配属数が定員を超えているゼミがあります: ",
+    paste(notfull[[cols$notfull$seminar]][over], collapse = ", ")
+  )
 }
 
 

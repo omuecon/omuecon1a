@@ -106,4 +106,26 @@ test_that("slots_problem validates the capacity column", {
   partly[[slots_col]] <- c(5, NA, 8)
   expect_match(slots_problem(partly), "教員B")
   expect_no_match(slots_problem(partly), "教員A")
+
+  # students_xlsx を渡すと総定員 >= 学生数もチェックされる
+  students <- readxl::read_xlsx(test_path("samples", "good", "Admin", "students.xlsx"), 1)
+  expect_null(slots_problem(faculty, students))
+
+  short <- faculty
+  short[[slots_col]] <- c(2, 2, 1)  # 合計 5 < 学生 6
+  expect_match(slots_problem(short, students), "総定員")
+})
+
+
+test_that("overcap_problem reports seminars over capacity", {
+  cols <- the$cols
+  notfull <- tibble::tibble(
+    !!cols$notfull$seminar := c("教員A", "教員B"),
+    !!cols$notfull$openslots := c(-2, 1)
+  )
+  expect_match(overcap_problem(notfull), "教員A")
+  expect_no_match(overcap_problem(notfull), "教員B")
+
+  notfull[[cols$notfull$openslots]] <- c(0, 1)
+  expect_null(overcap_problem(notfull))
 })
