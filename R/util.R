@@ -13,15 +13,20 @@ n_checked <- function(x) {
   if (is.null(x)) 0 else length(x)
 }
 
-path_exists <- function(path) {
+# 設定されたパスが実在すればそれを返し、無ければ NULL を返す。
+# warn = FALSE は「起動時点でまだ存在しなくて当然」のパス
+# (アプリ自身が生成する出力ファイル) 用。
+path_exists <- function(path, warn = TRUE) {
 
   if (is.null(path)) return(invisible())
 
   if (file.exists(path)) {
     path
   } else {
-    warning("File/directory does not exist: ", path,
-            immediate. = TRUE)
+    if (warn) {
+      warning("File/directory does not exist: ", path,
+              immediate. = TRUE)
+    }
     invisible()
   }
 }
