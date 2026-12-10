@@ -192,6 +192,7 @@ test_that("run_worksheet_import reports copy failures instead of failing", {
   dir.create(dest)
   Sys.chmod(dest, "555")
   on.exit(Sys.chmod(dest, "755"), add = TRUE)
+  skip_if(file.access(dest, 2) == 0, "root では書き込み禁止にできない")
   rv <- list(`students-dir` = dest, `worksheet-1` = r1$worksheet, `submissions-1` = r1$dir)
 
   out <- NULL

@@ -14,11 +14,11 @@
 
 ## インストール
 
-GitHub レポジトリからインストールしてください。
+[r-universe](https://omuecon.r-universe.dev) からインストールしてください。Windows ではビルド済みのバイナリが入るので、Rtools は要りません。
 
 ``` r
-# install.packages("pak")
-pak::pak("omuecon/omuecon1a")
+install.packages("omuecon1a",
+  repos = c("https://omuecon.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
 ## プロジェクトフォルダのセットアップ
