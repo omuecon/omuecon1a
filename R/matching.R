@@ -79,7 +79,7 @@ matching_utils <- function(
 
   # 学生側ファイルの読み込み
   student_data <- list()
-  for (f in list.files(dir_student, pattern = "\\.xlsx$", full.names = TRUE)) {
+  for (f in xlsx_files(dir_student, full.names = TRUE)) {
     # ファイル名「学籍番号.xlsx」から学籍番号を取得
     student_i <- substr(tools::file_path_sans_ext(basename(f)), start = 1, stop = nc)
 
@@ -93,7 +93,7 @@ matching_utils <- function(
 
 
   faculty_data <- list()
-  for (f in list.files(dir_faculty, pattern = "\\.xlsx$", full.names = TRUE)) {
+  for (f in xlsx_files(dir_faculty, full.names = TRUE)) {
     professor_id <- tools::file_path_sans_ext(basename(f))
     x <- read_professor_excel(f, student_list)
     faculty_data[[professor_id]] <- x

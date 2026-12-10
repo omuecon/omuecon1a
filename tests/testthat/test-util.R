@@ -20,3 +20,14 @@ test_that("path_exists stays quiet when warn = FALSE", {
   expect_no_warning(res <- path_exists(missing, warn = FALSE))
   expect_null(res)
 })
+
+
+test_that("xlsx_files skips Excel lock files", {
+  d <- tempfile("xlsx-files-")
+  dir.create(d)
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  file.create(file.path(d, c("STIDst1.xlsx", "~$STIDst1.xlsx", "memo.txt")))
+
+  expect_identical(xlsx_files(d), "STIDst1.xlsx")
+  expect_identical(xlsx_files(d, full.names = TRUE), file.path(d, "STIDst1.xlsx"))
+})

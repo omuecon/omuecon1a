@@ -88,7 +88,8 @@ step4_action <- function(rv, input, output, session) {
                           col_types = the$col_types$admin_fc)
 
   slots <- rep(rv[["slots"]], nrow(faculty_xlsx))
-  if (alert_problem(slots_problem(slots))) {
+  if (alert_problem(slots_problem(slots)) ||
+      alert_problem(template_problem(rv[["step4-template"]]))) {
     return(NULL)
   }
 

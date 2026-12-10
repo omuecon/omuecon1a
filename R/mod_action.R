@@ -50,7 +50,14 @@ action_server <- function(id, fun, rv) {
           "All items must be checked."
         ),
       )
-      rds <- fun(rv, input, output, session)
+      # 想定外のエラーでアプリごと止まらないよう、内容を表示して失敗扱いにする
+      rds <- tryCatch(
+        fun(rv, input, output, session),
+        error = function(e) {
+          alert_problem(conditionMessage(e))
+          NULL
+        }
+      )
 
       if (is.null(rds)) {
         showNotification("失敗しました。", type = "error", duration = 3)

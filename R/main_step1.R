@@ -52,7 +52,7 @@ step1_server <- function(id = "step1",  files) {
         )
       )
 
-      files(list.files(rv[["students-dir"]], pattern = "\\.xlsx$"))
+      files(xlsx_files(rv[["students-dir"]]))
     }) |>
       bindEvent(
         input[["rename-btn"]]
@@ -62,8 +62,7 @@ step1_server <- function(id = "step1",  files) {
       req(rv[["faculty-dir"]], rv[["students-list"]])
 
       students <- readxl::read_xlsx(rv[["students-list"]])
-      files <- list.files(rv[["faculty-dir"]], pattern = "\\.xlsx$",
-                          full.names = TRUE)
+      files <- xlsx_files(rv[["faculty-dir"]], full.names = TRUE)
 
       msg <- list()
       count <- 0
@@ -102,8 +101,7 @@ step1_server <- function(id = "step1",  files) {
       req(rv[["students-dir"]], rv[["faculty-list"]])
 
       faculty <- readxl::read_xlsx(rv[["faculty-list"]])
-      files <- list.files(rv[["students-dir"]], pattern = "\\.xlsx$",
-                          full.names = TRUE)
+      files <- xlsx_files(rv[["students-dir"]], full.names = TRUE)
 
       msg <- list()
       count <- 0
