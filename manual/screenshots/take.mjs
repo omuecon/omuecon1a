@@ -181,7 +181,7 @@ try {
   await shot(page, parent, "app-overview", { viewport: true, highlight: ["ul.nav-pills"] });
 
   // Step0
-  await shot(page, parent, "step0-folders", { highlight: ["#slots"] });
+  await shot(page, parent, "step0-folders", { highlight: ["#slots", "#save-config"] });
   await page.click("#root-dir-btn");
   await page.locator(".sF-modalContainer, #sF-dirWindow, .modal.show").first().waitFor();
   await page.waitForTimeout(800);
