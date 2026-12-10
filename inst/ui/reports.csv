@@ -19,5 +19,5 @@ step,key,filename,usage
 4,display,確定_マッチ掲示用.csv,
 4,widename,確定_マッチ名前入り.csv,
 4,wideid,確定_マッチ学籍番号.csv,
-4,moodle,確定_マッチMoodle用.Rmd,Moodle掲示用
+4,moodle,確定_事務確認用.Rmd,事務確認用（公表しない）
 4,registration,確定_履修登録用.csv,
