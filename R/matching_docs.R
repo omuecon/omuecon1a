@@ -1,4 +1,15 @@
-match_table <- function(util, result, students_xlsx, faculty_xlsx) {
+# matchingR の matched.colleges は定員がスカラーだと行列 (ゼミ x 枠)、
+# ベクトルだとゼミごとのリストで返るため、両対応でマッチ数を数える
+matched_count <- function(matched_colleges) {
+  if (is.list(matched_colleges)) {
+    vapply(matched_colleges, function(x) sum(!is.na(x)), integer(1))
+  } else {
+    rowSums(!is.na(matched_colleges))
+  }
+}
+
+
+match_table <- function(util, result, students_xlsx, faculty_xlsx, slots) {
   cols <- the$cols
   df <- list()
 
@@ -29,7 +40,10 @@ match_table <- function(util, result, students_xlsx, faculty_xlsx) {
     dplyr::select(-!!cols$admin$gpa)
 
   df$notfull <- faculty_xlsx |>
-    dplyr::mutate(!!cols$notfull$openslots := rowSums(is.na(result$matched.colleges))) |>
+    dplyr::mutate(
+      !!cols$notfull$openslots :=
+        slots - matched_count(result$matched.colleges)
+    ) |>
     dplyr::select(!!cols$notfull$seminar := !!cols$admin$fcname,
                   !!cols$notfull$openslots) |>
     dplyr::filter(.data[[cols$notfull$openslots]] > 0)
@@ -45,12 +59,44 @@ match_table <- function(util, result, students_xlsx, faculty_xlsx) {
 }
 
 
+# 配属数と定員（slots: ゼミ一覧と同じ順のゼミ別ベクトル）から空きゼミ一覧を作る。空きなし・定員超過のゼミも含めた
+# 全ゼミ分を返し、公表用の絞り込み (空き枠 > 0) は呼び出し側で行う。
+# ゼミ一覧との突合は ID のみで行い、教員名は現在のゼミ一覧の値を使う
+# （ステップ間で教員名を修正しても対応が外れないようにするため）。
+notfull_table <- function(main, faculty_xlsx, slots, exclude_starred = FALSE) {
+  cols <- the$cols
+  .num_matched <- "num_matched"
+
+  if (exclude_starred) {
+    main <- main |>
+      dplyr::filter(!startsWith(.data[[cols$match$student]], "*"))
+  }
+
+  main |>
+    dplyr::group_by(.data[[cols$match$seminar]]) |>
+    dplyr::summarize(!!.num_matched := dplyr::n(), .groups = "drop") |>
+    dplyr::right_join(
+      faculty_xlsx,
+      dplyr::join_by(!!cols$match$seminar == !!cols$admin$fcid)
+    ) |>
+    dplyr::arrange(match(.data[[cols$match$seminar]],
+                         faculty_xlsx |> dplyr::pull(!!cols$admin$fcid))) |>
+    dplyr::mutate(
+      !!cols$notfull$openslots :=
+        slots - dplyr::coalesce(.data[[.num_matched]], 0L)
+    ) |>
+    dplyr::select(!!cols$notfull$seminar := !!cols$admin$fcname,
+                  !!cols$notfull$openslots)
+}
+
+
 wide_table <- function(df, faculty_xlsx, slots) {
   cols <- the$cols
   main <- df$main
 
-  ## 通番列を作成
-  wide_id <- tibble::tibble(!!cols$wide$num := seq_len(slots))
+  ## 通番列を作成（最大定員と実際の配属数の大きい方まで）
+  n_rows <- max(slots, main[[cols$main$num]])
+  wide_id <- tibble::tibble(!!cols$wide$num := seq_len(n_rows))
 
   ## 教員ごとに列を作成、中身は空
   for (prof in faculty_xlsx[[cols$admin$fcname]]) {

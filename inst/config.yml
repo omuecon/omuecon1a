@@ -1,3 +1,7 @@
+# 各 Excel ファイルの列名・シート名の対応表。
+# 左のキーはコード内の参照名 (the$cols$...)、右は実ファイル上の名前。
+
+# Admin フォルダの faculty.xlsx (ゼミ一覧) / students.xlsx (学生一覧)
 admin:
   fcid: ID
   fcname: 教員名
@@ -5,11 +9,13 @@ admin:
   stname: 氏名
   gpa: GPA
   classid: 授業コード
+
+# 教員提出ファイルのシート構成
 seminar_meta:
-  sh_opt: 設定
-  sh_opt_col: チェック
-  sh_opt_rng: "B2:C3"
-  sh_eval: 評価
+  settings_sheet: 設定       # 設定シートの名前
+  settings_range: "B2:C3"    # 設定シート内で読み取るセル範囲
+  settings_check_col: チェック # GPA を使うかのチェック欄の列見出し
+  eval_sheet: 評価           # 評価シートの名前
 seminar:
   stid: ID
   stname: 氏名

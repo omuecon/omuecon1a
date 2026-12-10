@@ -21,7 +21,9 @@ action_ui_rdsfile <- function(id, step) {
     choose_file_ui(
       ns("rds"), "選択",
       paste0("Step ", step, " の結果データ (step", step, ".rds)"),
-      value = path_exists(the$cfg[[paste0("step", step, ".rds")]])
+      # stepN.rds はこのアプリが Step N 実行時に生成する出力なので、
+      # 起動直後に存在しないのは正常。警告は出さない。
+      value = path_exists(the$cfg[[paste0("step", step, ".rds")]], warn = FALSE)
     )
   )
 }

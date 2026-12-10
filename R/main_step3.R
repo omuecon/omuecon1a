@@ -87,6 +87,11 @@ step3_action <- function(rv, input, output, session) {
                           "ゼミ一覧のエクセルファイルが指定されていません。",
                           col_types = the$col_types$admin_fc)
 
+  slots <- rep(rv[["slots"]], nrow(faculty_xlsx))
+  if (alert_problem(slots_problem(slots))) {
+    return(NULL)
+  }
+
   rds <- tryRead(file.path(rv[["results-dir"]], "step2.rds"),
                   "step2.rds が指定されていません。")
 
@@ -159,24 +164,11 @@ step3_action <- function(rv, input, output, session) {
       !!cols$moodle$seminar := !!cols$main$fcname
     )
 
-  ## 修正後の空きゼミ
-  .num_matched <- "num_matched"
+  ## 修正後の空きゼミ（定員超過があれば警告して続行）
+  notfull_all <- notfull_table(df$main, faculty_xlsx, slots)
+  alert_problem(overcap_problem(notfull_all), title = "Warning!")
 
-  df$notfull <-
-    df$main |>
-    dplyr::group_by(.data[[the$cols$match$seminar]], .data[[the$cols$main$fcname]]) |>
-    dplyr::summarize(!!.num_matched := dplyr::n(), .groups = "drop") |>
-    dplyr::right_join(faculty_xlsx,
-                      dplyr::join_by(!!cols$match$seminar == !!cols$admin$fcid,
-                                     !!cols$main$fcname == !!cols$admin$fcname))  |>
-    dplyr::mutate(
-      !!cols$notfull$openslots := ifelse(is.na(.data[[.num_matched]]),
-                                         rv[["slots"]],
-                                         rv[["slots"]] - .data[[.num_matched]])) |>
-    dplyr::arrange(match(.data[[cols$match$seminar]],
-                         faculty_xlsx |> dplyr::pull(!!cols$admin$fcid))) |>
-    dplyr::select(!!cols$notfull$seminar := !!cols$main$fcname,
-                  !!cols$notfull$openslots) |>
+  df$notfull <- notfull_all |>
     dplyr::filter(.data[[cols$notfull$openslots]] > 0)
 
 
@@ -208,8 +200,7 @@ step3_action <- function(rv, input, output, session) {
   )
 
   ## 文書作成
-  slots <- max(rv[["slots"]], df$main[[cols$main$num]])
-  wide <- wide_table(df, faculty_xlsx, slots = slots)
+  wide <- wide_table(df, faculty_xlsx, slots)
 
 
   ## 掲示確認用

@@ -13,15 +13,20 @@ n_checked <- function(x) {
   if (is.null(x)) 0 else length(x)
 }
 
-path_exists <- function(path) {
+# 設定されたパスが実在すればそれを返し、無ければ NULL を返す。
+# warn = FALSE は「起動時点でまだ存在しなくて当然」のパス
+# (アプリ自身が生成する出力ファイル) 用。
+path_exists <- function(path, warn = TRUE) {
 
   if (is.null(path)) return(invisible())
 
   if (file.exists(path)) {
     path
   } else {
-    warning("File/directory does not exist: ", path,
-            immediate. = TRUE)
+    if (warn) {
+      warning("File/directory does not exist: ", path,
+              immediate. = TRUE)
+    }
     invisible()
   }
 }
@@ -56,8 +61,13 @@ integer_breaks <- function(n = 5, ...) {
 }
 
 
-tryAlert <- function() {
-
+# 問題メッセージが NULL でなければアラートを表示して TRUE を返す
+alert_problem <- function(msg, title = "Error!") {
+  if (is.null(msg)) {
+    return(FALSE)
+  }
+  shinyalert::shinyalert(title = title, text = msg)
+  TRUE
 }
 
 

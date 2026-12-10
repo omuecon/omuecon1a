@@ -28,13 +28,13 @@ read_professor_excel <- function(f, students) {
 
   # 教員作成の Excel ファイルを1つ読む
   param <- readxl::read_excel(f,
-    sheet = cols$seminar_meta$sh_opt,
-    range = cols$seminar_meta$sh_opt_rng
+    sheet = cols$seminar_meta$settings_sheet,
+    range = cols$seminar_meta$settings_range
   )
 
   # チェック欄が空欄・非論理値のときは GPA 未使用として扱う（NA で落とさない）
-  use_gpa <- isTRUE(as.logical(param[1, cols$seminar_meta$sh_opt_col, drop = TRUE]))
-  x <- readxl::read_excel(f, sheet = cols$seminar_meta$sh_eval)
+  use_gpa <- isTRUE(as.logical(param[1, cols$seminar_meta$settings_check_col, drop = TRUE]))
+  x <- readxl::read_excel(f, sheet = cols$seminar_meta$eval_sheet)
 
   if (use_gpa) {
     x <- merge(x, students[, c(cols$admin$stid, cols$admin$gpa)],
