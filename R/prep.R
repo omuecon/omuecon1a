@@ -47,6 +47,9 @@ prep <- function(dir = format(Sys.Date(), "matching%y"), parent = NULL, demo = F
   file.copy(pkg_file("project"), tdir, recursive = TRUE)
   file.rename(file.path(tdir, "project", "omuecon1a_Rproj"),
               file.path(tdir, "project", xfun::with_ext(dir, "Rproj")))
+  # R CMD build は .Rprofile を必ず捨てるので、雛形には別の名前で置いてある
+  file.rename(file.path(tdir, "project", "omuecon1a_Rprofile"),
+              file.path(tdir, "project", ".Rprofile"))
 
   yml <- whisker::whisker.render(
     readLines(pkg_file("project", "project.yml")),

@@ -61,3 +61,14 @@ test_that("the demo runs cleanly from the Moodle import to the two-stage matchin
   expect_true(any(count == 10))
   expect_true(any(res$stage == 2L))
 })
+
+
+test_that("prep() writes a .Rprofile that loads the package", {
+  # R CMD build は .Rprofile を必ず捨てるので、雛形には別の名前で置く
+  expect_false(file.exists(file.path(pkg_file("project"), ".Rprofile")))
+
+  parent <- tempfile("prep-")
+  dir.create(parent)
+  to <- suppressMessages(prep("sample", parent = parent))
+  expect_match(readLines(file.path(to, ".Rprofile")), "library\\(\"omuecon1a\"\\)")
+})
