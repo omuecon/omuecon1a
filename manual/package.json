@@ -1,0 +1,11 @@
+{
+  "name": "omuecon1a-manual",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "shots": "node screenshots/take.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}
