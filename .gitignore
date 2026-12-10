@@ -9,3 +9,4 @@ inst/project/.Rproj.user
 manual/node_modules/
 manual/_output/
 manual/.quarto/
+manual/_variables.yml

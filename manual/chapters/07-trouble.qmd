@@ -1,0 +1,4 @@
+# 困ったとき
+
+![](images/step1-error-pair.png)
+

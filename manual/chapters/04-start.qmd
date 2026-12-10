@@ -1,0 +1,4 @@
+# アプリの起動と終了
+
+![](images/step0-folders.png)
+
