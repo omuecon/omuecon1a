@@ -2239,7 +2239,6 @@ font-size: 1.1rem; font-weight: 700; color: var(--accent);
   <li><a href="#プロジェクトフォルダを作る" id="toc-プロジェクトフォルダを作る" class="nav-link" data-scroll-target="#プロジェクトフォルダを作る">プロジェクトフォルダを作る</a></li>
   <li><a href="#定員と乱数シードを決めておく" id="toc-定員と乱数シードを決めておく" class="nav-link" data-scroll-target="#定員と乱数シードを決めておく">定員と乱数シードを決めておく</a></li>
   <li><a href="#作業上の注意" id="toc-作業上の注意" class="nav-link" data-scroll-target="#作業上の注意">作業上の注意</a></li>
-  <li><a href="#練習用のデモ" id="toc-練習用のデモ" class="nav-link" data-scroll-target="#練習用のデモ">練習用のデモ</a></li>
   </ul></li>
   <li><a href="#sec-start" id="toc-sec-start" class="nav-link" data-scroll-target="#sec-start">アプリの起動と終了</a>
   <ul class="collapse">
@@ -2291,7 +2290,7 @@ font-size: 1.1rem; font-weight: 700; color: var(--accent);
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title">専門演習1A マッチングアプリ 操作マニュアル</h1>
-<p class="subtitle lead">omuecon1a 0.2.0</p>
+<p class="subtitle lead">omuecon1a 0.2.1</p>
 </div>
 
 
@@ -2302,7 +2301,7 @@ font-size: 1.1rem; font-weight: 700; color: var(--accent);
     <div>
     <div class="quarto-title-meta-heading">公開</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">2026年12月10日</p>
+      <p class="date">2026年12月11日</p>
     </div>
   </div>
   
@@ -2392,9 +2391,14 @@ font-size: 1.1rem; font-weight: 700; color: var(--accent);
 </section>
 <section id="プロジェクトフォルダを作る" class="level2">
 <h2 class="anchored" data-anchor-id="プロジェクトフォルダを作る">プロジェクトフォルダを作る</h2>
-<p>マッチング作業に使うファイルは、すべて 1 つのフォルダ（プロジェクトフォルダ）にまとめます。Console で次を実行します。</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>omuecon1a<span class="sc">::</span><span class="fu">prep</span>()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-<p>フォルダを選ぶダイアログが開くので、プロジェクトフォルダを置く場所を選びます。学生の個人情報を扱うので、<strong>ネットワークドライブ（L: ドライブ）</strong>の所定の場所を選んでください。選んだ場所に <code>matching26</code>（西暦の下 2 桁）という名前のフォルダができます。</p>
+<p>マッチング作業に使うファイルは、すべて 1 つのフォルダ（プロジェクトフォルダ）にまとめます。Console で、本番用か練習用のどちらかを実行します。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 本番用</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>omuecon1a<span class="sc">::</span><span class="fu">prep</span>()</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 練習用のデモ</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>omuecon1a<span class="sc">::</span><span class="fu">prep</span>(<span class="st">&quot;demo26&quot;</span>, <span class="at">demo =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<p>フォルダを選ぶダイアログが開くので、プロジェクトフォルダを置く場所を選びます。本番用は学生の個人情報を扱うので、<strong>ネットワークドライブ（L: ドライブ）</strong>の所定の場所を選んでください。選んだ場所に <code>matching26</code>（西暦の下 2 桁）という名前のフォルダができます。</p>
+<p>練習用は <code>demo26</code> という名前のフォルダにでき、本番用とは混ざりません。39 ゼミ・300 人の架空のデータで、Moodle からダウンロードしたファイル（<code>Moodle</code> フォルダ）も含みます。このマニュアルの手順をそのまま最後まで試せます。</p>
 <p>プロジェクトフォルダの中身は次のとおりです。</p>
 <table class="caption-top table">
 <colgroup>
@@ -2438,7 +2442,7 @@ font-size: 1.1rem; font-weight: 700; color: var(--accent);
 </tr>
 </tbody>
 </table>
-<p><code>prep()</code> で作ったフォルダには、小さなサンプルデータが入っています。実際の作業の前に、次のように今年のファイルに置き換えてください。</p>
+<p>本番用のフォルダには、小さなサンプルデータが入っています。実際の作業の前に、次のように今年のファイルに置き換えてください。</p>
 <ul>
 <li><code>Admin</code>: ゼミ一覧・学生一覧・進級判定を今年のファイルに置き換えます。変更希望一覧（<code>change.xlsx</code>）は、1 行目の見出し（Student, Seminar, Name）を残して中身を消しておきます。</li>
 <li><code>Faculty</code>・<code>Students</code>: サンプルファイルを削除します。</li>
@@ -2456,12 +2460,6 @@ font-size: 1.1rem; font-weight: 700; color: var(--accent);
 <li>外字を含む氏名は、ファイルへ入れる前に通常の文字に置き換えてください。</li>
 </ul>
 </section>
-<section id="練習用のデモ" class="level2">
-<h2 class="anchored" data-anchor-id="練習用のデモ">練習用のデモ</h2>
-<p>操作を練習するためのデモデータを、本番とは別のフォルダに作れます。</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>omuecon1a<span class="sc">::</span><span class="fu">prep</span>(<span class="st">&quot;demo26&quot;</span>, <span class="at">demo =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-<p>39 ゼミ・300 人の架空のデータで、Moodle からダウンロードしたファイル（<code>Moodle</code> フォルダ）も含みます。このマニュアルの手順をそのまま最後まで試せます。</p>
-</section>
 </section>
 <section id="sec-start" class="level1">
 <h1>アプリの起動と終了</h1>
@@ -2470,7 +2468,7 @@ font-size: 1.1rem; font-weight: 700; color: var(--accent);
 <ol type="1">
 <li><p>プロジェクトフォルダの中の <code>matching26.Rproj</code> をダブルクリックします。RStudio が開きます。</p></li>
 <li><p>左下の Console に次のように入力して、Enter を押します。</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">up</span>()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div></li>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">up</span>()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div></li>
 <li><p>アプリの画面が開きます。RStudio の中の小さな画面で開いたときは、上部の「Open in Browser」を押すとブラウザで大きく表示できます。</p></li>
 </ol>
 <p>起動すると「0. 準備」のタブが表示され、プロジェクトフォルダの場所が入っています。上部のタブを左から順に進めます。</p>
