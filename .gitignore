@@ -4,3 +4,9 @@
 .Ruserdata
 
 inst/project/.Rproj.user
+
+# 操作マニュアル（manual/）の生成物
+manual/node_modules/
+manual/_output/
+manual/.quarto/
+manual/_variables.yml

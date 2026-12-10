@@ -1,0 +1,28 @@
+project:
+  type: default
+  output-dir: _output
+  render:
+    - index.qmd
+  pre-render: Rscript version.R
+
+lang: ja
+title: "専門演習1A マッチングアプリ 操作マニュアル"
+subtitle: "omuecon1a {{< var version >}}"
+date: today
+date-format: "YYYY年M月D日"
+toc: true
+toc-depth: 2
+number-sections: true
+
+format:
+  html:
+    embed-resources: true
+    toc-location: left
+    fig-align: left
+  typst:
+    papersize: a4
+    mainfont: "Hiragino Sans"
+    fontsize: 10pt
+    margin:
+      x: 2cm
+      y: 2cm

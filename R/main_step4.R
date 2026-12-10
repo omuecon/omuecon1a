@@ -106,7 +106,9 @@ step4_action <- function(rv, input, output, session) {
     return(NULL)
   }
 
-  mitasu_id <-
+  # 進級区分（見込判定なら進級見込区分）が code (2) の学生は、成績の条件が未達で
+  # ゼミを履修できない。* を付け、履修登録用の一覧と空き枠の計算から除く
+  mitatsu_id <-
     gakuen_xls |>
     dplyr::group_by(.data[[cols$gakuen$stid]]) |>
     dplyr::select(!!cols$gakuen$stid, !!hantei) |>
@@ -121,18 +123,18 @@ step4_action <- function(rv, input, output, session) {
     rds3$main |>
     dplyr::mutate(
       !!cols$main$stname := dplyr::if_else(
-        .data[[cols$match$student]] %in% mitasu_id,
+        .data[[cols$match$student]] %in% mitatsu_id,
         paste0("*", .data[[cols$main$stname]]),
         .data[[cols$main$stname]]),
 
       !!cols$main$stid_name := dplyr::if_else(
-        .data[[cols$match$student]] %in% mitasu_id,
+        .data[[cols$match$student]] %in% mitatsu_id,
         paste0("*", .data[[cols$main$stid_name]]),
         .data[[cols$main$stid_name]])
     ) |>
     dplyr::mutate(
       !!cols$match$student := dplyr::if_else(
-        .data[[cols$match$student]] %in% mitasu_id,
+        .data[[cols$match$student]] %in% mitatsu_id,
         paste0("*", .data[[cols$match$student]]),
         .data[[cols$match$student]])
     )
