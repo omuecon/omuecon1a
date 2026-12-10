@@ -37,9 +37,22 @@ submission_plan <- function(rounds) {
     label <- if (i == 1) "1 回目" else paste0(i, " 回目（再提出）")
     ws <- read_worksheet(rounds[[i]]$worksheet)
 
+    if (!dir.exists(rounds[[i]]$dir)) {
+      problems <- c(problems, paste0(label, ": 提出ファイルのフォルダが見つかりません: ",
+                                     rounds[[i]]$dir))
+      next
+    }
+
     # Excel のロックファイル (~$*) は無視する
     files <- list.files(rounds[[i]]$dir)
     files <- files[!startsWith(files, "~$")]
+    if (length(files) == 0) {
+      problems <- c(problems, paste0(
+        label, ": フォルダに提出ファイルがありません（展開したフォルダを選んでいるか確認してください）: ",
+        rounds[[i]]$dir
+      ))
+      next
+    }
 
     num <- regmatches(files, regexpr("_[0-9]+_assignsubmission_file_", files))
     has_num <- grepl("_[0-9]+_assignsubmission_file_", files)
@@ -108,10 +121,20 @@ submission_plan <- function(rounds) {
 # dest にあって今回の取り込みに含まれない .xlsx は消さずに extra で返す。
 import_submissions <- function(plan, dest) {
   extra <- setdiff(xlsx_files(dest), plan$to)
-  ok <- file.copy(plan$from, file.path(dest, plan$to), overwrite = TRUE)
+  # file.copy の警告（失敗の理由）は集めて、エラーの説明に含める
+  reasons <- character(0)
+  ok <- withCallingHandlers(
+    file.copy(plan$from, file.path(dest, plan$to), overwrite = TRUE),
+    warning = function(w) {
+      reasons <<- c(reasons, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
   if (!all(ok)) {
     stop("コピーできなかったファイルがあります: ",
-         paste(basename(plan$from[!ok]), collapse = ", "), call. = FALSE)
+         paste(plan$to[!ok], collapse = ", "),
+         if (length(reasons) > 0) paste0("\n理由: ", paste(unique(reasons), collapse = "\n")),
+         call. = FALSE)
   }
   list(
     copied = sum(ok),
@@ -121,14 +144,16 @@ import_submissions <- function(plan, dest) {
 }
 
 
-# Step1 の「取り込み」ボタンの処理。rv から選んだパスを集め、計画を作ってコピーする。
-# 返り値: list(problem = NULL | character(1), result = import_submissions() の結果)
-run_worksheet_import <- function(rv) {
+# Step1 の「取り込み」ボタンの処理（1）: 選んだパスを確かめて計画を作る。まだコピーしない。
+# 返り値: list(problem, plan, dest, summary)。summary は確認画面に出す行
+# （古い年度のパスが残っていても気づけるよう、各回のワークシートとフォルダを示す）。
+prepare_worksheet_import <- function(rv) {
   given <- function(x) !is.null(x) && length(x) == 1 && !is.na(x) && nzchar(x)
-  fail <- function(msg) list(problem = msg, result = NULL)
+  fail <- function(msg) list(problem = msg, plan = NULL, dest = NULL, summary = NULL)
 
-  if (!given(rv[["students-dir"]])) {
-    return(fail("学生ファイルのフォルダ (Step0) が設定されていません。"))
+  dest <- rv[["students-dir"]]
+  if (!given(dest) || !dir.exists(dest)) {
+    return(fail("学生ファイルのフォルダ (Step0) が設定されていないか、見つかりません。"))
   }
   if (!given(rv[["worksheet-1"]]) || !given(rv[["submissions-1"]])) {
     return(fail("1 回目の評定ワークシートと提出ファイルのフォルダを選んでください。"))
@@ -140,17 +165,55 @@ run_worksheet_import <- function(rv) {
   if (ws2 != dir2) {
     return(fail(paste0(
       "再提出は評定ワークシートと提出ファイルのフォルダを両方選んでください",
-      "（使わないときは両方とも空欄にします）。"
+      "（使わないときは「クリア」で両方とも空欄にします）。"
     )))
   }
   if (ws2) {
     rounds[[2]] <- list(worksheet = rv[["worksheet-2"]], dir = rv[["submissions-2"]])
   }
 
-  plan <- tryCatch(submission_plan(rounds),
-                   error = function(e) list(problem = conditionMessage(e)))
-  if (!is.null(plan$problem)) {
-    return(fail(plan$problem))
+  res <- tryCatch(submission_plan(rounds),
+                  error = function(e) list(problem = conditionMessage(e)))
+  if (!is.null(res$problem)) {
+    return(fail(res$problem))
   }
-  list(problem = NULL, result = import_submissions(plan$plan, rv[["students-dir"]]))
+
+  plan <- res$plan
+  summary <- c(
+    unlist(lapply(seq_along(rounds), function(i) {
+      label <- if (i == 1) "1 回目" else "再提出"
+      c(paste0(label, " のワークシート: ", rounds[[i]]$worksheet),
+        paste0(label, " のフォルダ: ", rounds[[i]]$dir))
+    })),
+    paste0("取り込む学生: ", nrow(plan), " 人（うち再提出のファイル ",
+           sum(plan$round > 1L), " 人）"),
+    paste0("取り込み先: ", dest)
+  )
+  list(problem = NULL, plan = plan, dest = dest, summary = summary)
+}
+
+
+# Step1 の「取り込み」ボタンの処理（2）: 確認後にコピーする。
+# コピーの失敗（Excel で開いている、ネットワークの切断など）はエラーで止めず
+# problem として返す。やり直せば上書きされるので、途中まで入っていても問題ない。
+execute_worksheet_import <- function(prep) {
+  tryCatch(
+    list(problem = NULL, result = import_submissions(prep$plan, prep$dest)),
+    error = function(e) {
+      list(problem = paste0(
+        conditionMessage(e),
+        "\nExcel で開いていないか、フォルダに書き込めるかを確認して、もう一度取り込んでください。"
+      ), result = NULL)
+    }
+  )
+}
+
+
+# 確認を挟まずに (1)(2) を続けて行う（テスト用、コンソール用）
+run_worksheet_import <- function(rv) {
+  prep <- prepare_worksheet_import(rv)
+  if (!is.null(prep$problem)) {
+    return(list(problem = prep$problem, result = NULL))
+  }
+  execute_worksheet_import(prep)
 }

@@ -163,3 +163,64 @@ test_that("step1 UI offers both student-file formats", {
   expect_match(h, "rename-btn")
   expect_match(h, "import-btn")
 })
+
+
+test_that("submission_plan stops on an empty or missing submissions folder", {
+  ws <- test_path("samples", "moodle", "round1", "worksheet.csv")
+  empty <- tempfile("empty-")
+  dir.create(empty)
+  res <- submission_plan(list(list(worksheet = ws, dir = empty)))
+  expect_match(res$problem, "提出ファイルがありません")
+
+  res <- submission_plan(list(list(worksheet = ws, dir = file.path(empty, "nope"))))
+  expect_match(res$problem, "見つかりません")
+})
+
+
+test_that("run_worksheet_import reports a missing students folder instead of failing", {
+  r1 <- round1()
+  rv <- list(`students-dir` = file.path(tempdir(), "no-such-students-dir"),
+             `worksheet-1` = r1$worksheet, `submissions-1` = r1$dir)
+  expect_match(run_worksheet_import(rv)$problem, "学生ファイルのフォルダ")
+})
+
+
+test_that("run_worksheet_import reports copy failures instead of failing", {
+  skip_on_os("windows")  # 書き込み禁止フォルダを chmod で作る
+  r1 <- round1()
+  dest <- tempfile("students-")
+  dir.create(dest)
+  Sys.chmod(dest, "555")
+  on.exit(Sys.chmod(dest, "755"), add = TRUE)
+  rv <- list(`students-dir` = dest, `worksheet-1` = r1$worksheet, `submissions-1` = r1$dir)
+
+  out <- NULL
+  expect_no_error(out <- run_worksheet_import(rv))
+  expect_match(out$problem, "コピーできなかった")
+})
+
+
+test_that("prepare_worksheet_import summarizes each round for confirmation", {
+  r1 <- round1()
+  r2 <- round2()
+  dest <- tempfile("students-")
+  dir.create(dest)
+  rv <- list(`students-dir` = dest,
+             `worksheet-1` = r1$worksheet, `submissions-1` = r1$dir,
+             `worksheet-2` = r2$worksheet, `submissions-2` = r2$dir)
+
+  prep <- prepare_worksheet_import(rv)
+  expect_null(prep$problem)
+  expect_equal(nrow(prep$plan), 2L)
+  expect_length(xlsx_files(dest), 0)  # まだ何もコピーしない
+
+  s <- paste(prep$summary, collapse = "\n")
+  expect_match(s, r2$worksheet, fixed = TRUE)   # 再提出に使うファイルの場所を見せる
+  expect_match(s, r2$dir, fixed = TRUE)
+  expect_match(s, "2 人")
+})
+
+
+test_that("step1 UI has a clear button for the resubmission pickers", {
+  expect_match(as.character(step1_ui()), "clear-resubmission")
+})
