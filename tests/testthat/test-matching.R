@@ -65,15 +65,6 @@ test_that("utility_na_problem names seminar and student with missing scores", {
 })
 
 
-# 効用行列を組み立てる: st はゼミ x 学生、fc は学生 x ゼミ
-mk_util <- function(st, fc, seminars, students) {
-  list(
-    Student = matrix(st, length(seminars), dimnames = list(seminars, students)),
-    Faculty = matrix(fc, length(students), dimnames = list(students, seminars))
-  )
-}
-
-
 test_that("an unranked applicant does not displace a ranked student", {
   # ゼミ A(定員1) B(定員1) C(定員3)。x は A のみ、y と z は B のみ順位付け。
   # B は z を y より高く評価 → y は B に断られる。

@@ -57,6 +57,7 @@ test_that("the demo runs cleanly from the Moodle import to the two-stage matchin
   slots <- rep(10L, nrow(faculty))
   expect_null(slots_problem(slots, n_students = ncol(util$Student)))
   res <- matching_compute(util, slots)
+  expect_null(matching_problem(util, res$match_table, slots))
   count <- table(factor(res$match_table$Seminar, levels = faculty$ID))
   expect_true(any(count == 10))
   expect_true(any(res$stage == 2L))

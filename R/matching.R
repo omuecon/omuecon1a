@@ -177,6 +177,82 @@ matching_compute <- function(util, slots) {
 }
 
 
+#' マッチングの結果が満たすべき条件を確かめる
+#'
+#' DA と 2 段階の手順が正しく動けば必ず成り立つ条件を、全員について確かめる。
+#'
+#' 1. 全員がちょうど 1 つのゼミに入っている
+#' 2. どのゼミも定員を超えていない
+#' 3. 学生がいまの配属より上の順位を書いたゼミは満席で、そこに入った全員の教員側評価が
+#'    その学生より高い（1 段階目に不安定な組がない）
+#' 4. 順位を書いていないゼミへの配属（ランダムなマッチ）が、満席のゼミにない
+#'
+#' 「順位を書いた」の判定は [matching_compute()] と同じく `round(util$Student) > 0`。
+#'
+#' @param util list. [matching_utils()] の結果
+#' @param match_table data.frame. 列 `Student`, `Seminar`
+#' @param slots integer vector. 各ゼミの定員（`colnames(util$Faculty)` と同じ順）
+#'
+#' @return 条件が成り立てば NULL、成り立たなければ違反を並べた文字列
+#' @noRd
+matching_problem <- function(util, match_table, slots) {
+  st <- util$Student  # ゼミ x 学生
+  fc <- util$Faculty  # 学生 x ゼミ
+  seminars <- colnames(fc)
+  students <- colnames(st)
+  ranked <- round(st) > 0
+  names(slots) <- seminars
+
+  seminar_of <- stats::setNames(match_table$Seminar, match_table$Student)
+  n_rows <- table(factor(match_table$Student, levels = students))
+  unplaced <- students[n_rows != 1 | is.na(seminar_of[students]) |
+                         !(seminar_of[students] %in% seminars)]
+
+  count <- table(factor(match_table$Seminar, levels = seminars))
+  over <- seminars[count > slots]
+  full <- seminars[count >= slots]
+
+  blocking <- character(0)
+  random_full <- character(0)
+  for (j in setdiff(students, unplaced)) {
+    m <- seminar_of[[j]]
+    better <- seminars[ranked[, j] & st[, j] > st[m, j]]
+    for (c in better) {
+      members <- names(seminar_of)[seminar_of == c & !is.na(seminar_of)]
+      if (!(c %in% full) || any(fc[members, c] < fc[j, c])) {
+        blocking <- c(blocking, paste0(j, " / ", c))
+      }
+    }
+    if (!ranked[m, j] && m %in% full) {
+      random_full <- c(random_full, paste0(j, " / ", m))
+    }
+  }
+
+  show <- function(x) {
+    more <- if (length(x) > 10) paste0(" ほか ", length(x) - 10, " 件") else ""
+    paste0(paste(utils::head(x, 10), collapse = ", "), more)
+  }
+  problems <- c(
+    if (length(unplaced) > 0)
+      paste0("配属がちょうど 1 つでない学生: ", show(unplaced)),
+    if (length(over) > 0)
+      paste0("定員を超えたゼミ: ", show(over)),
+    if (length(blocking) > 0)
+      paste0("順位を書いたゼミに入れるはずの学生 (学生 / ゼミ): ", show(blocking)),
+    if (length(random_full) > 0)
+      paste0("順位を書いていないのに満席のゼミに入った学生 (学生 / ゼミ): ", show(random_full))
+  )
+  if (length(problems) == 0) {
+    return(NULL)
+  }
+  paste0(
+    "マッチングの結果が、満たすべき条件を満たしていません。アプリの不具合の可能性があるため、",
+    "結果は保存していません。",
+    paste0(" ", problems, "。", collapse = "")
+  )
+}
+
+
 matching_stat <- function(util, result) {
 
 }
