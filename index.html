@@ -2291,7 +2291,7 @@ font-size: 1.1rem; font-weight: 700; color: var(--accent);
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title">専門演習1A マッチングアプリ 操作マニュアル</h1>
-<p class="subtitle lead">omuecon1a 0.1.2.9000</p>
+<p class="subtitle lead">omuecon1a 0.2.0</p>
 </div>
 
 
@@ -2385,10 +2385,10 @@ font-size: 1.1rem; font-weight: 700; color: var(--accent);
 <p>この章の作業は、年度の初めに一度だけ行います。事務の PC には R と RStudio が入っていることを前提にしています。</p>
 <section id="アプリのインストール" class="level2">
 <h2 class="anchored" data-anchor-id="アプリのインストール">アプリのインストール</h2>
-<p>RStudio を開き、左下の Console（コンソール）に次の 2 行を順に入力して Enter を押します。</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">&quot;pak&quot;</span>)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>pak<span class="sc">::</span><span class="fu">pak</span>(<span class="st">&quot;omuecon/omuecon1a&quot;</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-<p>アプリを新しい版に更新するときも、2 行目を実行します。</p>
+<p>RStudio を開き、左下の Console（コンソール）に次を入力して Enter を押します。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">&quot;omuecon1a&quot;</span>,</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">repos =</span> <span class="fu">c</span>(<span class="st">&quot;https://omuecon.r-universe.dev&quot;</span>, <span class="st">&quot;https://cloud.r-project.org&quot;</span>))</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<p>アプリを新しい版に更新するときも、同じものを実行します。</p>
 </section>
 <section id="プロジェクトフォルダを作る" class="level2">
 <h2 class="anchored" data-anchor-id="プロジェクトフォルダを作る">プロジェクトフォルダを作る</h2>
