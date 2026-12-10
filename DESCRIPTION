@@ -1,7 +1,7 @@
 Package: omuecon1a
 Type: Package
 Title: Seminar Matching App for the Department of Economics OMU
-Version: 0.2.0
+Version: 0.2.1
 Authors@R: 
     person("Kenji", "Sato", , "kenji@kenjisato.jp", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0009-0000-4520-2560"))
