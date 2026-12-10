@@ -52,6 +52,31 @@ slots_problem <- function(slots, n_students = NULL) {
 }
 
 
+# 効用行列に NA が残っていれば、どのゼミのどの学生かを示すメッセージを返す。
+# 教員側の NA は matchingR が黙って受け入れ、配属を歪めるため、マッチング前に止める。
+# GPA の欠け（GPA加算ありのゼミ）や、教員ファイルにない学生で生じる。
+utility_na_problem <- function(util) {
+  na_pairs <- function(m) {
+    idx <- which(is.na(m), arr.ind = TRUE)
+    if (nrow(idx) == 0) {
+      return(character(0))
+    }
+    paste0(rownames(m)[idx[, 1]], " / ", colnames(m)[idx[, 2]])
+  }
+  fc <- na_pairs(t(util$Faculty)) # ゼミ / 学生
+  st <- na_pairs(util$Student)    # ゼミ / 学生
+  if (length(fc) == 0 && length(st) == 0) {
+    return(NULL)
+  }
+  paste0(
+    "評価または希望の値が欠けているため、マッチングできません",
+    "（GPA の空欄、ファイルに載っていない学生などを確認してください）。",
+    if (length(fc) > 0) paste0(" 教員側 (ゼミ / 学生): ", paste(fc, collapse = ", ")),
+    if (length(st) > 0) paste0(" 学生側 (ゼミ / 学生): ", paste(st, collapse = ", "))
+  )
+}
+
+
 # 空きゼミ一覧に定員超過（空き枠が負）のゼミがあれば説明文字列を、
 # なければ NULL を返す。
 overcap_problem <- function(notfull) {
