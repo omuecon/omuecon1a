@@ -18,6 +18,12 @@ mainServer <- function(rv) {
   choose_file_server("faculty-list", rv, "admin-dir")
   choose_file_server("students-list", rv, "admin-dir")
 
+  # 評定ワークシート形式の取り込み（ダウンロード先はプロジェクト外のこともある）
+  choose_file_server("worksheet-1", rv, filetype = "csv")
+  choose_file_server("worksheet-2", rv, filetype = "csv")
+  choose_dir_server("submissions-1", rv)
+  choose_dir_server("submissions-2", rv)
+
   list_files_server("faculty-xlsx", rv, "faculty-dir", book = "faculty-list")
   stxls <-
     list_files_server("students-xlsx", rv, "students-dir", book = "students-list")
