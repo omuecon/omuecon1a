@@ -9,6 +9,7 @@ step,key,filename,usage
 2,numranked,1次_チェック_配属ゼミ希望順位.csv,希望何位のゼミにマッチしたかのチェック
 2,numranked-graph,1次_チェック_配属ゼミ希望順位.png,希望何位のゼミにマッチしたかのグラフ
 2,numranked-vs-ranked-graph,1次_チェック_配属ゼミ希望順位onランク数.png,配属ゼミ希望順位と学生が順位付けしたゼミ数の関係
+2,seed,1次_乱数シード.txt,マッチングに使った乱数シード（再現用）
 3,notfull,2次_空きゼミ一覧.csv,学生向けの空き枠掲示（配属修正後）
 3,display,2次_マッチ掲示用.csv,
 3,widename,2次_マッチ名前入り.csv,

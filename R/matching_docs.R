@@ -1,14 +1,3 @@
-# matchingR の matched.colleges は定員がスカラーだと行列 (ゼミ x 枠)、
-# ベクトルだとゼミごとのリストで返るため、両対応でマッチ数を数える
-matched_count <- function(matched_colleges) {
-  if (is.list(matched_colleges)) {
-    vapply(matched_colleges, function(x) sum(!is.na(x)), integer(1))
-  } else {
-    rowSums(!is.na(matched_colleges))
-  }
-}
-
-
 match_table <- function(util, result, students_xlsx, faculty_xlsx, slots) {
   cols <- the$cols
   df <- list()
@@ -39,13 +28,8 @@ match_table <- function(util, result, students_xlsx, faculty_xlsx, slots) {
     dplyr::ungroup() |>
     dplyr::select(-!!cols$admin$gpa)
 
-  df$notfull <- faculty_xlsx |>
-    dplyr::mutate(
-      !!cols$notfull$openslots :=
-        slots - matched_count(result$matched.colleges)
-    ) |>
-    dplyr::select(!!cols$notfull$seminar := !!cols$admin$fcname,
-                  !!cols$notfull$openslots) |>
+  # 空き枠は配属表から数える（matchingR の戻り値の形に依存しない）
+  df$notfull <- notfull_table(df$main, faculty_xlsx, slots) |>
     dplyr::filter(.data[[cols$notfull$openslots]] > 0)
 
   df$display <-
