@@ -76,7 +76,8 @@ step2_action <- function(rv, input, output, session) {
 
   # 出力を書き始める前に、途中で止まる原因を確認する
   if (alert_problem(seed_problem(rv[["random-seed"]])) ||
-      alert_problem(template_problem(rv[["step2-template"]]))) {
+      alert_problem(template_problem(rv[["step2-template"]])) ||
+      alert_problem(student_ranks_problem(rv[["students-dir"]]))) {
     return(NULL)
   }
 

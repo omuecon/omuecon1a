@@ -77,6 +77,42 @@ utility_na_problem <- function(util) {
 }
 
 
+# 学生の希望順位の列を検証する。空欄か 1〜100 の数なら有効（100 は空欄と同じ
+# 「順位なし」扱い、重複や小数も可）。文字（全角数字を含む）・1 未満・100 超えは
+# 点検が必要なので、書かれたままの表記で列挙した説明文字列を返す。
+rank_problem <- function(ranks) {
+  raw <- as.character(ranks)
+  given <- !is.na(raw) & nzchar(trimws(raw))
+  num <- suppressWarnings(as.numeric(raw))
+  bad <- given & (is.na(num) | num < 1 | num > 100)
+  if (!any(bad)) {
+    return(NULL)
+  }
+  paste0("希望順位に使えない値: ", paste(raw[bad], collapse = ", "))
+}
+
+
+# 学生ファイルのフォルダ全体について rank_problem() を確かめ、
+# 問題のあるファイルを「ファイル名: 説明」で並べて返す。
+student_ranks_problem <- function(dir_student) {
+  rank_col <- the$cols$student$rank
+  msg <- character(0)
+  for (f in xlsx_files(dir_student, full.names = TRUE)) {
+    x <- readxl::read_excel(f, sheet = 1)
+    p <- if (rank_col %in% names(x)) {
+      rank_problem(x[[rank_col]])
+    } else {
+      paste0("列「", rank_col, "」がありません")
+    }
+    if (!is.null(p)) msg <- c(msg, paste0(basename(f), ": ", p))
+  }
+  if (length(msg) == 0) {
+    return(NULL)
+  }
+  paste(c("学生の希望順位を点検してください。", msg), collapse = " ")
+}
+
+
 # 乱数シード（オプション画面）が空欄・非整数なら説明文字列を返す。
 seed_problem <- function(seed) {
   if (is.null(seed) || is.na(seed)) {
@@ -178,6 +214,13 @@ verify_student_excel <- function(f, faculty) {
   if (any(nonexistent_row)) {
     warn_invalid(f, "教員が脱落しています",
                  faculty[[cols$admin$fcname]][nonexistent_row])
+    return(FALSE)
+  }
+
+  # 希望順位の値の確認（1〜100 の数か空欄）
+  rank_msg <- rank_problem(x[[cols$student$rank]])
+  if (!is.null(rank_msg)) {
+    warning(basename(f), "... ", rank_msg, call. = FALSE)
     return(FALSE)
   }
 
