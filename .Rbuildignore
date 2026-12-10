@@ -7,3 +7,5 @@
 ^devnote$
 ^data-raw$
 ^manual$
+^\.claude$
+^\.superpowers$

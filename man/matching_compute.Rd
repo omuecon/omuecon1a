@@ -9,11 +9,21 @@ matching_compute(util, slots)
 \arguments{
 \item{util}{list. [matching_utils()] の結果}
 
-\item{slots}{integer vector. 各ゼミの定員}
+\item{slots}{integer vector. 各ゼミの定員（ゼミ一覧と同じ順）}
 }
 \value{
-マッチングの結果。列 (`Student`, `Seminar`) を持つ tibble.
+list. `match_table`（列 `Student`, `Seminar` の tibble）、
+  `stage`（学籍番号を名前に持つ整数ベクトル。1 か 2）、
+  `stage1` / `stage2`（matchingR の結果。2 段階目が不要なら `stage2` は NULL）
 }
 \description{
-`matchingR::galeShapley.collegeAdmissions()` を使って学生最適なマッチングを計算する。
+2 段階の学生最適 DA（`matchingR::galeShapley.collegeAdmissions()`）で配属を決める。
+}
+\details{
+1. 学生は順位を書いたゼミ（`round(util$Student) > 0`）にだけ応募し、通常の定員で解く。
+2. 1 段階目で決まらなかった学生を、各ゼミ「空き - 1」を上限として解く。
+   順位を書いていないゼミへの配属（ランダムなマッチ）が満席のゼミに入らない。
+
+2 段階目で新たに乱数は引かない（効用は [matching_utils()] で決まっている）。
+詳細は devnote/2026-12-10-two-stage-matching-design.md。
 }

@@ -1,4 +1,4 @@
-# 練習用デモデータ (inst/demo/) を作る。
+# 練習用デモデータ (inst/demo-data/) を作る。
 # 設計: devnote/2026-12-10-demo-data-design.md
 #
 # 実行: リポジトリのルートで Rscript data-raw/make_demo.R
@@ -10,7 +10,7 @@
 
 set.seed(20261210)
 
-out <- "inst/demo"
+out <- "inst/demo-data"
 unlink(out, recursive = TRUE)
 dir.create(file.path(out, "Admin"), recursive = TRUE)
 dir.create(file.path(out, "Faculty"))

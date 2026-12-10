@@ -11,5 +11,10 @@ This is probably not what you might want to use!
 \author{
 \strong{Maintainer}: Kenji Sato \email{kenji@kenjisato.jp} (\href{https://orcid.org/0009-0000-4520-2560}{ORCID}) [copyright holder]
 
+Authors:
+\itemize{
+  \item Kenji Sato \email{kenji@kenjisato.jp} (\href{https://orcid.org/0009-0000-4520-2560}{ORCID}) [copyright holder]
+}
+
 }
 \keyword{internal}
