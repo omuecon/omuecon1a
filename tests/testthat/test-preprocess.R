@@ -190,3 +190,56 @@ test_that("rank_problem flags text and out-of-range ranks", {
 test_that("student_ranks_problem passes valid student files", {
   expect_null(student_ranks_problem(test_path("samples", "good", "Students")))
 })
+
+
+test_that("point_problem accepts blanks and numbers", {
+  expect_null(point_problem(c(70, NA, 0)))
+  expect_null(point_problem(c(NA, NA)))          # 全部空欄（logical 列）
+  expect_null(point_problem(c("80", "65.5", NA))) # 文字として入った数字
+})
+
+
+test_that("point_problem flags text such as letters and full-width digits", {
+  expect_match(point_problem(c("A", "80", NA)), "使えない値: A$")
+  expect_match(point_problem(c("８０", "80", NA)), "使えない値: ８０$")
+})
+
+
+# 評価シートの「評価」列に points を入れた教員ファイルを作る（設定は GPA 加算なし）
+write_faculty_file <- function(points, ids = paste0("STIDst", 1:6)) {
+  dir <- tempfile("faculty-")
+  dir.create(dir)
+  f <- file.path(dir, "PROFidA.xlsx")
+  # 設定シートは B2:C3 を読む。1 行目（列名の行）は使われない
+  settings <- data.frame(a = NA, b = c("設定項目", "GPAを加算"), c = c("チェック", "FALSE"))
+  eval <- data.frame(ID = ids, `氏名` = paste0("学生", 1:6), `評価` = points,
+                     `メモ` = NA_character_, check.names = FALSE)
+  writexl::write_xlsx(list(`設定` = settings, `評価` = eval), f)
+  f
+}
+
+
+test_that("faculty_points_problem names the file with an unusable evaluation", {
+  expect_null(faculty_points_problem(test_path("samples", "good", "Faculty")))
+
+  f <- write_faculty_file(c("70", "A", NA, "50", "40", "30"))
+  msg <- faculty_points_problem(dirname(f))
+  expect_match(msg, "PROFidA.xlsx")
+  expect_match(msg, "A")
+})
+
+
+test_that("verify_professor_excel rejects an unusable evaluation", {
+  students <- readxl::read_xlsx(test_path("samples", "good", "Admin", "students.xlsx"), 1)
+  f <- write_faculty_file(c("70", "A", NA, "50", "40", "30"))
+  expect_warning(ret <- verify_professor_excel(f, students), regexp = "使えない値")
+  expect_false(ret)
+})
+
+
+test_that("read_professor_excel reads evaluations typed as text", {
+  students <- readxl::read_xlsx(test_path("samples", "good", "Admin", "students.xlsx"), 1)
+  f <- write_faculty_file(c("70", "60", NA, "50", "40", "30"))
+  ret <- read_professor_excel(f, students)
+  expect_equal(unname(ret), c(70, 60, 0, 50, 40, 30), tolerance = 0.005)
+})

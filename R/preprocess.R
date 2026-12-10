@@ -77,8 +77,8 @@ utility_na_problem <- function(util) {
 }
 
 
-# 希望順位の列を数値にする（読み込んだままの型によらない）。
-# 数として読めない値は NA になるので、使う前に rank_problem() で点検しておく。
+# 希望順位や評価の列を数値にする（読み込んだままの型によらない）。
+# 数として読めない値は NA になるので、使う前に rank_problem() や point_problem() で点検しておく。
 parse_rank <- function(ranks) {
   suppressWarnings(as.numeric(as.character(ranks)))
 }
@@ -117,6 +117,40 @@ student_ranks_problem <- function(dir_student) {
     return(NULL)
   }
   paste(c("学生の希望順位を点検してください。", msg), collapse = " ")
+}
+
+
+# 教員の評価の列を検証する。空欄か数なら有効（空欄は 0 点として扱う。尺度は決めない）。
+# 文字（全角数字を含む）は点検が必要なので、書かれたままの表記で列挙した説明文字列を返す。
+point_problem <- function(points) {
+  raw <- as.character(points)
+  given <- !is.na(raw) & nzchar(trimws(raw))
+  bad <- given & is.na(parse_rank(points))
+  if (!any(bad)) {
+    return(NULL)
+  }
+  paste0("評価に使えない値: ", paste(raw[bad], collapse = ", "))
+}
+
+
+# 教員ファイルのフォルダ全体について point_problem() を確かめ、
+# 問題のあるファイルを「ファイル名: 説明」で並べて返す。
+faculty_points_problem <- function(dir_faculty) {
+  cols <- the$cols
+  msg <- character(0)
+  for (f in xlsx_files(dir_faculty, full.names = TRUE)) {
+    x <- readxl::read_excel(f, sheet = cols$seminar_meta$eval_sheet)
+    p <- if (cols$seminar$point %in% names(x)) {
+      point_problem(x[[cols$seminar$point]])
+    } else {
+      paste0("列「", cols$seminar$point, "」がありません")
+    }
+    if (!is.null(p)) msg <- c(msg, paste0(basename(f), ": ", p))
+  }
+  if (length(msg) == 0) {
+    return(NULL)
+  }
+  paste(c("教員の評価を点検してください。", msg), collapse = " ")
 }
 
 
@@ -260,6 +294,13 @@ verify_professor_excel <- function(f, students) {
   if (any(nonexistent_row)) {
     warn_invalid(f, "学生が脱落しています",
                  students[[cols$admin$stid]][nonexistent_row])
+    return(FALSE)
+  }
+
+  # 評価の値の確認（数か空欄）
+  point_msg <- point_problem(x[[cols$seminar$point]])
+  if (!is.null(point_msg)) {
+    warning(basename(f), "... ", point_msg, call. = FALSE)
     return(FALSE)
   }
 
