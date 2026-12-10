@@ -110,3 +110,56 @@ test_that("import_submissions copies, overwrites, and reports extra files", {
                unname(tools::md5sum(resub)))
   expect_true(file.exists(resub))  # 元のファイルは残る
 })
+
+
+test_that("run_worksheet_import copies files into students-dir", {
+  r1 <- round1()
+  r2 <- round2()
+  dest <- tempfile("students-")
+  dir.create(dest)
+  rv <- list(`students-dir` = dest,
+             `worksheet-1` = r1$worksheet, `submissions-1` = r1$dir,
+             `worksheet-2` = r2$worksheet, `submissions-2` = r2$dir)
+
+  out <- run_worksheet_import(rv)
+  expect_null(out$problem)
+  expect_equal(sort(xlsx_files(dest)), c("STIDst1.xlsx", "STIDst2.xlsx"))
+  expect_equal(out$result$replaced, 1L)
+
+  # 再提出を使わない（両方空欄）
+  dest1 <- tempfile("students-")
+  dir.create(dest1)
+  rv1 <- modifyList(rv, list(`students-dir` = dest1, `worksheet-2` = "", `submissions-2` = NULL))
+  expect_null(run_worksheet_import(rv1)$problem)
+  expect_equal(sort(xlsx_files(dest1)), c("STIDst1.xlsx", "STIDst2.xlsx"))
+})
+
+
+test_that("run_worksheet_import refuses incomplete choices", {
+  r1 <- round1()
+  r2 <- round2()
+  dest <- tempfile("students-")
+  dir.create(dest)
+  rv <- list(`students-dir` = dest,
+             `worksheet-1` = r1$worksheet, `submissions-1` = r1$dir)
+
+  # 再提出のワークシートだけ選んだ
+  expect_match(run_worksheet_import(c(rv, `worksheet-2` = r2$worksheet))$problem, "再提出")
+  # 1 回目のフォルダがない
+  expect_match(run_worksheet_import(modifyList(rv, list(`submissions-1` = "")))$problem, "1 回目")
+  # 学生ファイルのフォルダ未設定
+  expect_match(run_worksheet_import(modifyList(rv, list(`students-dir` = NULL)))$problem,
+               "学生ファイルのフォルダ")
+  # どれも何もコピーしていない
+  expect_length(xlsx_files(dest), 0)
+})
+
+
+test_that("step1 UI offers both student-file formats", {
+  h <- as.character(step1_ui())
+  expect_match(h, "student-format")
+  expect_match(h, "worksheet-1")
+  expect_match(h, "submissions-2")
+  expect_match(h, "rename-btn")
+  expect_match(h, "import-btn")
+})

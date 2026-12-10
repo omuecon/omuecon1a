@@ -12,6 +12,11 @@
 read_worksheet <- function(path) {
   ws <- readr::read_csv(path, col_types = readr::cols(.default = "c"),
                         progress = FALSE)
+  missing <- setdiff(c("ID", "IDナンバ"), names(ws))
+  if (length(missing) > 0) {
+    stop(basename(path), " は評定ワークシートではないようです（列 ",
+         paste(missing, collapse = ", "), " がありません）。", call. = FALSE)
+  }
   tibble::tibble(
     ID = ws[["ID"]],
     participant = sub("^\\D*([0-9]+).*$", "\\1", ws[["ID"]]),
@@ -113,4 +118,39 @@ import_submissions <- function(plan, dest) {
     replaced = sum(plan$round > 1L),
     extra = extra
   )
+}
+
+
+# Step1 の「取り込み」ボタンの処理。rv から選んだパスを集め、計画を作ってコピーする。
+# 返り値: list(problem = NULL | character(1), result = import_submissions() の結果)
+run_worksheet_import <- function(rv) {
+  given <- function(x) !is.null(x) && length(x) == 1 && !is.na(x) && nzchar(x)
+  fail <- function(msg) list(problem = msg, result = NULL)
+
+  if (!given(rv[["students-dir"]])) {
+    return(fail("学生ファイルのフォルダ (Step0) が設定されていません。"))
+  }
+  if (!given(rv[["worksheet-1"]]) || !given(rv[["submissions-1"]])) {
+    return(fail("1 回目の評定ワークシートと提出ファイルのフォルダを選んでください。"))
+  }
+  rounds <- list(list(worksheet = rv[["worksheet-1"]], dir = rv[["submissions-1"]]))
+
+  ws2 <- given(rv[["worksheet-2"]])
+  dir2 <- given(rv[["submissions-2"]])
+  if (ws2 != dir2) {
+    return(fail(paste0(
+      "再提出は評定ワークシートと提出ファイルのフォルダを両方選んでください",
+      "（使わないときは両方とも空欄にします）。"
+    )))
+  }
+  if (ws2) {
+    rounds[[2]] <- list(worksheet = rv[["worksheet-2"]], dir = rv[["submissions-2"]])
+  }
+
+  plan <- tryCatch(submission_plan(rounds),
+                   error = function(e) list(problem = conditionMessage(e)))
+  if (!is.null(plan$problem)) {
+    return(fail(plan$problem))
+  }
+  list(problem = NULL, result = import_submissions(plan$plan, rv[["students-dir"]]))
 }

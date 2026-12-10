@@ -8,6 +8,8 @@
 # Page 1
 "faculty-list": {{ project_dir }}/Admin/faculty.xlsx
 "students-list": {{ project_dir }}/Admin/students.xlsx
+# 学生提出ファイルの形式: legacy（ファイル名の先頭が学籍番号）/ worksheet（Moodle 評定ワークシート）
+"student-files": legacy
 
 # Page 3
 "change-xlsx": {{ project_dir }}/Admin/change.xlsx
