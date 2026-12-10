@@ -88,7 +88,8 @@ step3_action <- function(rv, input, output, session) {
                           col_types = the$col_types$admin_fc)
 
   slots <- rep(rv[["slots"]], nrow(faculty_xlsx))
-  if (alert_problem(slots_problem(slots))) {
+  if (alert_problem(slots_problem(slots)) ||
+      alert_problem(template_problem(rv[["step3-template"]]))) {
     return(NULL)
   }
 
@@ -97,7 +98,12 @@ step3_action <- function(rv, input, output, session) {
 
   change_xls <- tryRead(rv[["change-xlsx"]],
                         "変更希望一覧のエクセルファイルが指定されていません。",
-                        col_types = the$col_types$change)
+                        col_types = the$col_types$change) |>
+    drop_blank_rows()
+
+  if (alert_problem(change_problem(change_xls, faculty_xlsx))) {
+    return(NULL)
+  }
 
   ## Updated match_table
   matching_chg0 <-

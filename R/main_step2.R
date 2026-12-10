@@ -74,6 +74,12 @@ step2_action <- function(rv, input, output, session) {
                           "ゼミ一覧のエクセルファイルが指定されていません。",
                           col_types = the$col_types$admin_fc)
 
+  # 出力を書き始める前に、途中で止まる原因を確認する
+  if (alert_problem(seed_problem(rv[["random-seed"]])) ||
+      alert_problem(template_problem(rv[["step2-template"]]))) {
+    return(NULL)
+  }
+
   # 定員は Step0 で全ゼミ一律に指定する
   slots <- rep(rv[["slots"]], nrow(faculty_xlsx))
 

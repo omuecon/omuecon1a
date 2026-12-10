@@ -2,7 +2,7 @@ rename_student_excel <- function(dir, nc) {
   cols <- the$cols
 
   # 学生ファイルの名前が長すぎて読み込めないので修正する。
-  .student_files <- list.files(dir, "\\.xlsx$")
+  .student_files <- xlsx_files(dir)
   .student_before <- .student_files[nchar(.student_files) > (nc + 5)]
 
   n <- length(.student_before)
@@ -74,6 +74,67 @@ utility_na_problem <- function(util) {
     if (length(fc) > 0) paste0(" 教員側 (ゼミ / 学生): ", paste(fc, collapse = ", ")),
     if (length(st) > 0) paste0(" 学生側 (ゼミ / 学生): ", paste(st, collapse = ", "))
   )
+}
+
+
+# 乱数シード（オプション画面）が空欄・非整数なら説明文字列を返す。
+seed_problem <- function(seed) {
+  if (is.null(seed) || is.na(seed)) {
+    return("乱数シード (オプション) が空欄または整数ではありません。")
+  }
+  NULL
+}
+
+
+# Moodle 公開用テンプレートを検証する。実在するファイルか、パッケージ同梱の
+# テンプレート名（パスを含まないファイル名）なら NULL を返す。
+# 出力を書き始める前に呼び、途中で止まって新旧の出力が混ざるのを防ぐ。
+template_problem <- function(template_file) {
+  if (is.null(template_file) || !nzchar(template_file)) {
+    return("Moodle 公開用テンプレートが指定されていません。")
+  }
+  if (file.exists(template_file)) {
+    return(NULL)
+  }
+  if (basename(template_file) == template_file &&
+      nzchar(system.file("template", template_file, package = .packageName))) {
+    return(NULL)
+  }
+  paste0("Moodle 公開用テンプレートが見つかりません: ", template_file)
+}
+
+
+# 変更希望一覧 (change.xlsx) から学籍番号が空の行（空行）を除く。
+drop_blank_rows <- function(change_xls) {
+  student <- the$cols$change$student
+  change_xls[!is.na(change_xls[[student]]) & nzchar(change_xls[[student]]), ]
+}
+
+
+# 変更希望一覧を検証する。ゼミ一覧にない（空欄を含む）ゼミ ID や、
+# 同じ学生の重複があれば説明文字列を返す。誤った ID のまま進めると、
+# その学生は配属一覧から黙って消える。
+change_problem <- function(change_xls, faculty_xlsx) {
+  cols <- the$cols
+  student <- change_xls[[cols$change$student]]
+  seminar <- change_xls[[cols$change$seminar]]
+
+  msg <- character(0)
+
+  unknown <- is.na(seminar) | !seminar %in% faculty_xlsx[[cols$admin$fcid]]
+  if (any(unknown)) {
+    msg <- c(msg, paste0(
+      "ゼミ一覧にないゼミ ID があります (学生: ゼミ ID): ",
+      paste0(student[unknown], ": ", seminar[unknown], collapse = ", ")
+    ))
+  }
+
+  dup <- unique(student[duplicated(student)])
+  if (length(dup) > 0) {
+    msg <- c(msg, paste0("同じ学生が重複しています: ", paste(dup, collapse = ", ")))
+  }
+
+  if (length(msg) == 0) NULL else paste(c("変更希望一覧 (change.xlsx):", msg), collapse = " ")
 }
 
 

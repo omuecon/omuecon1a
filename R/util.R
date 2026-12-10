@@ -9,6 +9,12 @@ default_roots <- function() {
   c(c(home = path.expand("~")), volumes)
 }
 
+# フォルダ内の Excel ファイル一覧。Excel が開いている間に作るロックファイル
+# (~$*.xlsx) は読めないので除く（共有ドライブ上で他の人が開いていると残る）。
+xlsx_files <- function(dir, full.names = FALSE) {
+  list.files(dir, pattern = "^[^~].*\\.xlsx$", full.names = full.names)
+}
+
 n_checked <- function(x) {
   if (is.null(x)) 0 else length(x)
 }

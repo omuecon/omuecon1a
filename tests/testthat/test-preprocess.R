@@ -109,3 +109,60 @@ test_that("overcap_problem reports seminars over capacity", {
   notfull[[cols$notfull$openslots]] <- c(0, 1)
   expect_null(overcap_problem(notfull))
 })
+
+
+test_that("seed_problem rejects a blank seed", {
+  expect_null(seed_problem(12345L))
+  expect_match(seed_problem(NA_integer_), "乱数シード")
+  expect_match(seed_problem(NULL), "乱数シード")
+})
+
+
+test_that("template_problem accepts existing files and bundled names only", {
+  f <- tempfile(fileext = ".Rmd")
+  file.create(f)
+  on.exit(unlink(f), add = TRUE)
+
+  expect_null(template_problem(f))
+  expect_null(template_problem("step2_template.Rmd"))  # パッケージ同梱
+  expect_match(template_problem(file.path(tempdir(), "nope.Rmd")), "nope.Rmd")
+  expect_match(template_problem(""), "テンプレート")
+  expect_match(template_problem(NULL), "テンプレート")
+})
+
+
+test_that("change_problem checks seminar IDs and duplicates", {
+  cols <- the$cols
+  faculty <- tibble::tibble(
+    !!cols$admin$fcid := c("PROFidA", "PROFidB"),
+    !!cols$admin$fcname := c("教員A", "教員B")
+  )
+  change <- tibble::tibble(
+    !!cols$change$student := c("STIDst1", "STIDst2"),
+    !!cols$change$seminar := c("PROFidA", "PROFidB"),
+    !!cols$change$name := NA_character_
+  )
+  expect_null(change_problem(change, faculty))
+
+  typo <- change
+  typo[[cols$change$seminar]][1] <- "PROFidX"
+  expect_match(change_problem(typo, faculty), "STIDst1.*PROFidX")
+
+  blank_sem <- change
+  blank_sem[[cols$change$seminar]][2] <- NA
+  expect_match(change_problem(blank_sem, faculty), "STIDst2")
+
+  dup <- change
+  dup[[cols$change$student]][2] <- "STIDst1"
+  expect_match(change_problem(dup, faculty), "重複.*STIDst1")
+})
+
+
+test_that("drop_blank_rows removes rows without a student", {
+  cols <- the$cols
+  change <- tibble::tibble(
+    !!cols$change$student := c("STIDst1", NA),
+    !!cols$change$seminar := c("PROFidA", NA)
+  )
+  expect_equal(nrow(drop_blank_rows(change)), 1L)
+})
