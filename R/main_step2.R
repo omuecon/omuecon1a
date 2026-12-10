@@ -117,6 +117,13 @@ step2_action <- function(rv, input, output, session) {
   rds_file <- file.path(rv[["results-dir"]], "step2.rds")
   saveRDS(matching_result, rds_file)
 
+  # 再現用に、使った乱数シードを結果フォルダに残す
+  writeLines(
+    c(paste0("乱数シード: ", rv[["random-seed"]]),
+      paste0("実行日時: ", format(Sys.time(), "%Y-%m-%d %H:%M:%S"))),
+    file.path(rv[["results-dir"]], get_report(2, "seed"))
+  )
+
   ## 文書作成
 
   wide <- wide_table(df, faculty_xlsx, slots)
