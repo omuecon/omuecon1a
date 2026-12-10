@@ -176,3 +176,14 @@ test_that("matching_compute stops when stage-2 seats are short", {
   )
   expect_error(matching_compute(util, slots = c(2L, 2L)), "空き")
 })
+
+
+test_that("read_student_excel reads a text-typed rank column as numbers", {
+  # 「2」が文字として入ったセルがあり、readxl が列全体を文字型で返すファイル
+  faculty <- readxl::read_xlsx(test_path("samples", "good", "Admin", "faculty.xlsx"), 1)
+  file <- test_path("samples", "text-rank", "STIDst1.xlsx")
+
+  expect_null(student_ranks_problem(dirname(file)))
+  expectation <- c("PROFidA" = 98, "PROFidB" = 99, "PROFidC" = 0)
+  expect_equal(read_student_excel(file, faculty), expectation, tolerance = 0.01)
+})

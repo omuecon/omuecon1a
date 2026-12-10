@@ -77,13 +77,20 @@ utility_na_problem <- function(util) {
 }
 
 
+# 希望順位の列を数値にする（読み込んだままの型によらない）。
+# 数として読めない値は NA になるので、使う前に rank_problem() で点検しておく。
+parse_rank <- function(ranks) {
+  suppressWarnings(as.numeric(as.character(ranks)))
+}
+
+
 # 学生の希望順位の列を検証する。空欄か 1〜100 の数なら有効（100 は空欄と同じ
 # 「順位なし」扱い、重複や小数も可）。文字（全角数字を含む）・1 未満・100 超えは
 # 点検が必要なので、書かれたままの表記で列挙した説明文字列を返す。
 rank_problem <- function(ranks) {
   raw <- as.character(ranks)
   given <- !is.na(raw) & nzchar(trimws(raw))
-  num <- suppressWarnings(as.numeric(raw))
+  num <- parse_rank(ranks)
   bad <- given & (is.na(num) | num < 1 | num > 100)
   if (!any(bad)) {
     return(NULL)

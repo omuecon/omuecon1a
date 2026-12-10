@@ -2,12 +2,8 @@ read_student_excel <- function(f, faculty) {
   cols <- the$cols
 
   x <- readxl::read_excel(f, sheet = 1)
-  if ("logical" == x |>
-    dplyr::pull(cols$student$rank) |>
-    typeof()) {
-    x <- x |>
-      dplyr::mutate((!!cols$student$rank) := NA_integer_)
-  }
+  # 全部空欄（論理型）や文字として入った数字（文字型）でも数値として読む
+  x[[cols$student$rank]] <- parse_rank(x[[cols$student$rank]])
 
   f_prof_name <- faculty |> dplyr::pull(cols$admin$fcname)
   x_prof_name <- x |> dplyr::pull(cols$student$fcname)
