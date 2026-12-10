@@ -37,7 +37,10 @@ step0_ui <- function() {
           label = NULL,
           value = the$cfg$slots %||% 10,
           width = "100%"
-        )
+        ),
+        # 画面で変えた設定は、起動し直すと project.yml の値に戻るので、書き戻せるようにする
+        actionButton("save-config", "設定を project.yml に保存",
+                     class = "btn-light mt-3")
       )
     )
   )
