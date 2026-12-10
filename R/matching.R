@@ -109,28 +109,75 @@ matching_utils <- function(
 
 #' マッチングを計算する
 #'
-#' `matchingR::galeShapley.collegeAdmissions()` を使って学生最適なマッチングを計算する。
+#' 2 段階の学生最適 DA（`matchingR::galeShapley.collegeAdmissions()`）で配属を決める。
+#'
+#' 1. 学生は順位を書いたゼミ（`round(util$Student) > 0`）にだけ応募し、通常の定員で解く。
+#' 2. 1 段階目で決まらなかった学生を、各ゼミ「空き - 1」を上限として解く。
+#'    順位を書いていないゼミへの配属（ランダムなマッチ）が満席のゼミに入らない。
+#'
+#' 2 段階目で新たに乱数は引かない（効用は [matching_utils()] で決まっている）。
+#' 詳細は devnote/2026-12-10-two-stage-matching-design.md。
 #'
 #' @param util list. [matching_utils()] の結果
-#' @param slots integer vector. 各ゼミの定員
+#' @param slots integer vector. 各ゼミの定員（ゼミ一覧と同じ順）
 #'
-#' @return マッチングの結果。列 (`Student`, `Seminar`) を持つ tibble.
+#' @return list. `match_table`（列 `Student`, `Seminar` の tibble）、
+#'   `stage`（学籍番号を名前に持つ整数ベクトル。1 か 2）、
+#'   `stage1` / `stage2`（matchingR の結果。2 段階目が不要なら `stage2` は NULL）
 #' @export
 #'
 matching_compute <- function(util, slots) {
-  result <- matchingR::galeShapley.collegeAdmissions(
-    studentUtils = util$Student,
-    collegeUtils = util$Faculty,
-    slots = slots,
+  st <- util$Student  # ゼミ x 学生
+  fc <- util$Faculty  # 学生 x ゼミ
+  seminars <- colnames(fc)
+  students <- rownames(fc)
+  n_sem <- length(seminars)
+  n_st <- length(students)
+
+  # 1 段階目: 応募しないことを表すダミーのゼミ（定員 = 学生数）を加える。
+  # 学生側効用 0.5 は、順位を書いたゼミ（約 1 以上）より下、
+  # 書いていないゼミ（約 0 ± 0.01）より上。
+  stage1 <- matchingR::galeShapley.collegeAdmissions(
+    studentUtils = rbind(st, .unassigned = 0.5),
+    collegeUtils = cbind(fc, .unassigned = 0),
+    slots = c(slots, n_st),
     studentOptimal = TRUE
   )
+  assigned <- as.vector(stage1$matched.students)
+  left <- which(assigned == n_sem + 1)
 
-  result$match_table <- tibble::tibble(
-    Student = rownames(util$Faculty),
-    Seminar = colnames(util$Faculty)[result$matched.students]
+  seminar <- seminars[assigned]  # ダミーは NA になる
+  stage <- stats::setNames(rep(1L, n_st), students)
+  stage2 <- NULL
+
+  if (length(left) > 0) {
+    count1 <- tabulate(assigned[assigned <= n_sem], nbins = n_sem)
+    cap2 <- pmax(slots - count1 - 1, 0)
+    if (length(left) > sum(cap2)) {
+      stop(
+        "2 段階目の空きが足りません: 順位を書いたゼミで決まらなかった学生 ",
+        length(left), " 人に対し、満席にしないで受け入れられる枠は ",
+        sum(cap2), " です。定員を見直してください。",
+        call. = FALSE
+      )
+    }
+    open <- which(cap2 > 0)
+    stage2 <- matchingR::galeShapley.collegeAdmissions(
+      studentUtils = st[open, left, drop = FALSE],
+      collegeUtils = fc[left, open, drop = FALSE],
+      slots = cap2[open],
+      studentOptimal = TRUE
+    )
+    seminar[left] <- seminars[open][as.vector(stage2$matched.students)]
+    stage[left] <- 2L
+  }
+
+  list(
+    match_table = tibble::tibble(Student = students, Seminar = seminar),
+    stage = stage,
+    stage1 = stage1,
+    stage2 = stage2
   )
-
-  result
 }
 
 
