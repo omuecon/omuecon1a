@@ -36,6 +36,10 @@ read_professor_excel <- function(f, students) {
   use_gpa <- isTRUE(as.logical(param[1, cols$seminar_meta$settings_check_col, drop = TRUE]))
   x <- readxl::read_excel(f, sheet = cols$seminar_meta$eval_sheet)
 
+  # 評価が空欄の学生は 0 点とする。NA のまま matchingR に渡すと、空席に先に
+  # 応募した NA の学生が誰にも押し出されなくなる（比較 `>` が常に偽になるため）
+  x[[cols$seminar$point]] <- tidyr::replace_na(x[[cols$seminar$point]], 0)
+
   if (use_gpa) {
     x <- merge(x, students[, c(cols$admin$stid, cols$admin$gpa)],
       by.x = cols$seminar$stid, by.y = cols$admin$stid

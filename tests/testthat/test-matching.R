@@ -33,3 +33,33 @@ test_that("read professor excel properly", {
   )
   expect_equal(ret, evaluation + gpa, tolerance = 0.005)
 })
+
+
+test_that("blank evaluation counts as 0 (then GPA is added)", {
+  students <- readxl::read_xlsx(test_path("samples", "good", "Admin", "students.xlsx"), 1)
+
+  # STIDst6 の評価欄が空欄。GPA加算あり、STIDst6 の GPA は 1
+  file <- test_path("samples", "blank-eval", "PROFidA.xlsx")
+  suppressMessages(
+    ret <- read_professor_excel(file, students)
+  )
+  expect_false(anyNA(ret))
+  expect_equal(ret[["STIDst6"]], 0 + 1, tolerance = 0.005)
+})
+
+
+test_that("utility_na_problem names seminar and student with missing scores", {
+  util <- list(
+    Student = matrix(c(99, 98, 98, 99), 2, 2,
+                     dimnames = list(c("PROFidA", "PROFidB"), c("STIDst1", "STIDst2"))),
+    Faculty = matrix(c(70, NA, 60, 50), 2, 2,
+                     dimnames = list(c("STIDst1", "STIDst2"), c("PROFidA", "PROFidB")))
+  )
+  msg <- utility_na_problem(util)
+  expect_match(msg, "PROFidA")
+  expect_match(msg, "STIDst2")
+  expect_no_match(msg, "PROFidB")
+
+  util$Faculty[2, 1] <- 55
+  expect_null(utility_na_problem(util))
+})

@@ -86,6 +86,10 @@ step2_action <- function(rv, input, output, session) {
     seed = rv[["random-seed"]]
   )
 
+  if (alert_problem(utility_na_problem(util))) {
+    return(NULL)
+  }
+
   # 総定員は、ファイルを提出してマッチングに参加する学生の数と比べる
   if (alert_problem(slots_problem(slots, n_students = ncol(util$Student)))) {
     return(NULL)
