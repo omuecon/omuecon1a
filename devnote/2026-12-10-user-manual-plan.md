@@ -8,7 +8,7 @@
 
 **Tech Stack:** Quarto 1.10（knitr エンジン）、Typst、Playwright（Node、Chromium）、R（pkgload, shiny）
 
-**Spec:** `devnote/2026-12-10-user-manual-design.md`
+**Spec:** `devnote/2026-12-10-user-manual-design.md`、`devnote/2026-12-10-demo-data-design.md`（Task 0）
 
 ## Global Constraints
 
@@ -30,6 +30,31 @@
 
 ---
 
+### Task 0: 練習用デモデータ
+
+**Files:**
+- Create: `data-raw/make_demo.R`（生成スクリプト、`set.seed` 固定）
+- Create: `inst/demo/`（生成物: `Admin/`, `Faculty/`, `Moodle/1回目/`, `Moodle/再提出/`）
+- Modify: `R/prep.R`（`prep(dir, parent, demo = FALSE)`）
+- Modify: `DESCRIPTION`（Suggests に writexl）
+- Test: `tests/testthat/test-prep.R`
+
+**Interfaces:**
+- Produces: `prep(dir = ..., parent = NULL, demo = FALSE)`。`demo = TRUE` なら通常の骨組みに `inst/demo/` のデータを重ね、`Students/` を空にし、`project.yml` の `student-files` を `worksheet` にする
+- Task 1 の `serve.R` は `prep("matching26", parent = <一時>, demo = TRUE)` を使う
+
+- [ ] **Step 1: 失敗するテスト**（`test-prep.R`）
+  - `prep(demo = TRUE)` のフォルダで: `Students/` に xlsx が無い、`Moodle/1回目/` と `Moodle/再提出/` にワークシート CSV と提出ファイルがある、ゼミ一覧が 39 行、学生一覧が約 300 行、`project.yml` の `student-files` が `worksheet`
+  - デモで取り込み（`run_worksheet_import()`）→ `student_ranks_problem()` が NULL →
+    `matching_utils()` → `utility_na_problem()` が NULL → `matching_compute()` が止まらない、満席ゼミがあり `stage == 2` の学生がいる
+  - `prep()`（demo なし）の結果がこれまでどおり（Students に 6 ファイル）
+- [ ] **Step 2: 失敗を確認**
+- [ ] **Step 3: `data-raw/make_demo.R` を書いて流し、`inst/demo/` を生成。`prep()` に `demo` を足す**
+- [ ] **Step 4: 全テスト + サンプルとして Step2〜4 を通しで実行（警告なし）**
+- [ ] **Step 5: コミット**
+
+---
+
 ### Task 1: スクリーンショットのパイプライン
 
 **Files:**
@@ -41,7 +66,7 @@
 
 **Interfaces:**
 - Produces: `manual/images/` の PNG。名前は `<章>-<内容>.png`（例 `step0-folders.png`, `step1-import-confirm.png`）。Task 2/3 がこの名前で参照する
-- `serve.R` は引数なしで、ポート 7654 でアプリを起動し、標準出力に `READY` を出す。プロジェクトフォルダは表示上わかりやすい固定名（例: 一時フォルダ直下の `matching26`）にする
+- `serve.R` は `prep(..., demo = TRUE)` のデモで起動する。引数なしで、ポート 7654 でアプリを起動し、標準出力に `READY` を出す。プロジェクトフォルダは表示上わかりやすい固定名（例: 一時フォルダ直下の `matching26`）にする
 
 - [ ] **Step 1: 起動スクリプト `serve.R`**
   - `pkgload::load_all(<リポジトリ>)`、`prep("matching26", parent = <一時フォルダ>)`、そのフォルダを `setwd()`、`shiny::runApp(up(), port = 7654, launch.browser = FALSE)`
