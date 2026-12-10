@@ -67,7 +67,7 @@ prep <- function(dir = format(Sys.Date(), "matching%y"), parent = NULL, demo = F
 }
 
 
-# 練習用デモ (inst/demo/) をプロジェクトの骨組みに重ねる。
+# 練習用デモ (inst/demo-data/) をプロジェクトの骨組みに重ねる。
 # 学生ファイルは Moodle からダウンロードした形で Moodle/ に置き、Students/ は空にする
 # （Step1 の取り込みで埋める）。パッケージ内のファイル名は ASCII なので、ここで
 # Moodle 形式の名前にする（data-raw/make_demo.R の filenames.csv）。
@@ -76,12 +76,12 @@ add_demo_data <- function(proj) {
     unlink(list.files(file.path(proj, sub), full.names = TRUE))
   }
   for (sub in c("Admin", "Faculty")) {
-    file.copy(list.files(pkg_file("demo", sub), full.names = TRUE), file.path(proj, sub))
+    file.copy(list.files(pkg_file("demo-data", sub), full.names = TRUE), file.path(proj, sub))
   }
 
   rounds <- c(round1 = "1回目", round2 = "再提出")
   for (r in names(rounds)) {
-    src <- pkg_file("demo", "moodle", r)
+    src <- pkg_file("demo-data", "moodle", r)
     dest <- file.path(proj, "Moodle", rounds[[r]])
     dir.create(file.path(dest, "提出ファイル"), recursive = TRUE)
     file.copy(file.path(src, "worksheet.csv"), file.path(dest, "評定ワークシート.csv"))

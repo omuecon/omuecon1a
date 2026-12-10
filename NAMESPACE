@@ -7,7 +7,9 @@ export(prep)
 export(up)
 import(bslib)
 import(shiny)
-importFrom(rlang,"%||%")
-importFrom(rlang,":=")
-importFrom(rlang,.data)
+importFrom(rlang,
+  "%||%",
+  ":=",
+  .data
+)
 importFrom(shinyFiles,shinyDirChoose)

@@ -32,7 +32,7 @@
     `gakuen: code`）の学生に * を付け、履修登録と空き枠から除く。2 は成績の条件が未達で
     ゼミを履修できない学生（2026-12-10 確認）。デモは数人だけ 2、ほかは 1
 - 生成: `data-raw/make_demo.R`（`set.seed` 固定で再現可能）。xlsx の書き出しに writexl を使う
-  （`DESCRIPTION` の Suggests。アプリと事務 PC は依存しない）。生成物は `inst/demo/` に
+  （`DESCRIPTION` の Suggests。アプリと事務 PC は依存しない）。生成物は `inst/demo-data/` に
   commit し、パッケージに同梱する
 - 操作マニュアルのスクリーンショットはこのデモで撮る
 

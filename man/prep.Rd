@@ -4,13 +4,16 @@
 \alias{prep}
 \title{Prepare project directory}
 \usage{
-prep(dir = format(Sys.Date(), "matching\%y"), parent = NULL)
+prep(dir = format(Sys.Date(), "matching\%y"), parent = NULL, demo = FALSE)
 }
 \arguments{
 \item{dir}{character. The name of the directory to extract sample files.}
 
 \item{parent}{character. The name of the enclosing directory. Directory
 picker will open when unspecified (or NULL).}
+
+\item{demo}{logical. `TRUE` で練習用の大きめのデモ（39 ゼミ・300 人、Moodle 形式の
+ダウンロードを含む）を展開する。`FALSE` なら小さなサンプル。}
 }
 \value{
 Invisibly returns the path to the project directory.
