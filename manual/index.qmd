@@ -11,3 +11,5 @@
 {{< include chapters/06-outputs.qmd >}}
 
 {{< include chapters/07-trouble.qmd >}}
+
+{{< include chapters/08-appendix.qmd >}}

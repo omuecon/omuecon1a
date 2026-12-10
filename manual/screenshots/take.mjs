@@ -69,10 +69,45 @@ async function maskPaths(page, parent) {
   );
 }
 
+// opts.viewport: 見えている範囲だけ（ダイアログなど）。既定は縦に長い画面を最後まで撮る
+// opts.highlight: 赤枠で示す要素の CSS セレクタの配列（本文で「押す」「確かめる」もの）
 async function shot(page, parent, name, opts = {}) {
   await maskPaths(page, parent);
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: join(images, `${name}.png`), fullPage: !opts.viewport });
+  const marks = opts.highlight ?? [];
+  await page.evaluate((sels) => {
+    if (!document.getElementById("shot-style")) {
+      const st = document.createElement("style");
+      st.id = "shot-style";
+      st.textContent =
+        ".shot-hl{outline:3px solid #e53935 !important;outline-offset:3px;border-radius:4px}";
+      document.head.appendChild(st);
+    }
+    for (const sel of sels) {
+      const el = document.querySelector(sel);
+      if (!el) throw new Error(`highlight target not found: ${sel}`);
+      el.classList.add("shot-hl");
+    }
+  }, marks);
+
+  const size = page.viewportSize();
+  if (!opts.viewport) {
+    // スクロールしたまま撮ると上が切れるので、先頭に戻す
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+      document.querySelectorAll("*").forEach((e) => { if (e.scrollTop) e.scrollTop = 0; });
+    });
+    // ページはスクロールする内側の要素で伸びるので、その高さまでビューポートを広げる
+    const h = await page.evaluate(() =>
+      Math.min(3000, Math.max(...[...document.querySelectorAll("*")].map((e) => e.scrollHeight))),
+    );
+    await page.setViewportSize({ width: size.width, height: Math.max(size.height, h + 40) });
+  }
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(images, `${name}.png`) });
+  await page.setViewportSize(size);
+  await page.evaluate(() =>
+    document.querySelectorAll(".shot-hl").forEach((e) => e.classList.remove("shot-hl")),
+  );
   console.log("saved", name);
 }
 
@@ -142,8 +177,11 @@ try {
   await page.locator("a.nav-link[data-value='step0']").waitFor();
   await page.waitForTimeout(1500);
 
+  // アプリ全体（タブの並び）
+  await shot(page, parent, "app-overview", { viewport: true, highlight: ["ul.nav-pills"] });
+
   // Step0
-  await shot(page, parent, "step0-folders");
+  await shot(page, parent, "step0-folders", { highlight: ["#slots"] });
   await page.click("#root-dir-btn");
   await page.locator(".sF-modalContainer, #sF-dirWindow, .modal.show").first().waitFor();
   await page.waitForTimeout(800);
@@ -154,11 +192,12 @@ try {
   // オプション（歯車）
   await page.locator("a.nav-link").filter({ has: page.locator("i, svg") }).last().click();
   await page.waitForTimeout(500);
-  await shot(page, parent, "options");
+  await shot(page, parent, "options", { highlight: ["#random-seed"] });
 
   // Step1: 評定ワークシート形式
   await openTab(page, "step1");
-  await shot(page, parent, "step1-worksheet-empty");
+  await shot(page, parent, "step1-faculty", { highlight: ["#step1-faculty-verify"] });
+  await shot(page, parent, "step1-worksheet-empty", { highlight: ["#step1-student-format"] });
 
   await setPath(page, "worksheet-1", `${moodle}/1回目/評定ワークシート.csv`);
   await setPath(page, "submissions-1", `${moodle}/1回目/提出ファイル`);
@@ -171,17 +210,21 @@ try {
   await closeAlert(page);
 
   await setPath(page, "submissions-2", `${moodle}/再提出/提出ファイル`);
-  await shot(page, parent, "step1-worksheet-filled");
+  await shot(page, parent, "step1-worksheet-filled", {
+    highlight: ["#worksheet-1-btn", "#submissions-1-btn", "#worksheet-2-btn", "#submissions-2-btn",
+                "#step1-clear-resubmission", "#step1-import-btn"],
+  });
   await page.click("#step1-import-btn");
   await page.locator(".modal.show", { hasText: "取り込みの確認" }).waitFor();
   await page.waitForTimeout(500);
-  await shot(page, parent, "step1-import-confirm", { viewport: true });
+  await shot(page, parent, "step1-import-confirm", { viewport: true, highlight: ["#step1-import-confirm"] });
   await page.click("#step1-import-confirm");
   await page.locator(".modal.show", { hasText: "取り込みました" }).waitFor({ timeout: 60000 });
   await page.waitForTimeout(500);
   await shot(page, parent, "step1-import-done", { viewport: true });
   await closeModal(page);
 
+  await shot(page, parent, "step1-students-verify", { highlight: ["#step1-students-verify"] });
   await page.click("#step1-students-verify");
   await page.locator(".modal.show").waitFor({ timeout: 120000 });
   await page.waitForTimeout(500);
@@ -196,13 +239,13 @@ try {
   // 旧形式（補足用）
   await page.check("input[name='step1-student-format'][value='legacy']");
   await page.waitForTimeout(500);
-  await shot(page, parent, "step1-legacy");
+  await shot(page, parent, "step1-legacy", { highlight: ["#step1-rename-btn"] });
   await page.check("input[name='step1-student-format'][value='worksheet']");
 
   // Step2
   await openTab(page, "step2");
   await checkAll(page, "step2");
-  await shot(page, parent, "step2-checklist");
+  await shot(page, parent, "step2-checklist", { highlight: ["#step2-check", "#step2-btn"] });
   await runStep(page, "step2");
   await shot(page, parent, "step2-result");
 
@@ -210,7 +253,7 @@ try {
   await openTab(page, "step3");
   await openPanel(page, "#change-xlsx-txt");
   await checkAll(page, "step3");
-  await shot(page, parent, "step3-before");
+  await shot(page, parent, "step3-before", { highlight: ["#change-xlsx-txt", "#step3-check", "#step3-btn"] });
   await runStep(page, "step3");
   await shot(page, parent, "step3-result");
 
@@ -218,7 +261,9 @@ try {
   await openTab(page, "step4");
   await openPanel(page, "#gakuen-xlsx-txt");
   await checkAll(page, "step4");
-  await shot(page, parent, "step4-before");
+  await shot(page, parent, "step4-before", {
+    highlight: ["#gakuen-xlsx-txt", "#step4-mikomi", "#step4-check", "#step4-btn"],
+  });
   await runStep(page, "step4");
   await shot(page, parent, "step4-result");
 
