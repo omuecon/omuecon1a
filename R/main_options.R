@@ -63,6 +63,26 @@ options_server <- function(rv, input, output, session) {
   }) |>
     bindEvent(input[["reset-indexeddb"]])
 
+  observe({
+    shinyalert::shinyalert(
+      title = "設定の保存",
+      text = paste0("画面の設定（フォルダ、ファイル、定員、オプション）を ",
+                    the$cfg_path, " に保存します。"),
+      size = "s",
+      showCancelButton = TRUE,
+      confirmButtonText = "保存する",
+      cancelButtonText = "やめる",
+      callbackR = function(x) {
+        if (!isTRUE(x)) return()
+        tryCatch({
+          save_config(the$cfg_path, config_values(rv, input))
+          showNotification("project.yml に保存しました。", type = "message")
+        }, error = function(e) alert_problem(conditionMessage(e)))
+      }
+    )
+  }) |>
+    bindEvent(input[["save-config"]])
+
   observe(rv[["slots"]] <- as.integer(input$slots))
   observe(rv[["digits"]] <- as.integer(input$digits))
   observe(rv[["random-seed"]] <- as.integer(input[["random-seed"]]))

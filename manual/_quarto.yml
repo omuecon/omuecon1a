@@ -12,11 +12,12 @@ date: today
 date-format: "YYYY年M月D日"
 toc: true
 toc-depth: 2
-number-sections: true
+number-sections: false
 
 format:
   html:
     embed-resources: true
+    css: headings.css
     toc-location: left
     fig-align: left
   typst:
@@ -26,3 +27,5 @@ format:
     margin:
       x: 2cm
       y: 2cm
+    include-before-body:
+      - headings.typ

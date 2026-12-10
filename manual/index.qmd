@@ -2,14 +2,18 @@
 
 {{< include chapters/02-setup.qmd >}}
 
-{{< include chapters/03-inputs.qmd >}}
+{{< include chapters/03-start.qmd >}}
 
-{{< include chapters/04-start.qmd >}}
+{{< include chapters/05-step0.qmd >}}
 
-{{< include chapters/05-steps.qmd >}}
+{{< include chapters/06-step1.qmd >}}
 
-{{< include chapters/06-outputs.qmd >}}
+{{< include chapters/07-step2.qmd >}}
 
-{{< include chapters/07-trouble.qmd >}}
+{{< include chapters/08-step3.qmd >}}
 
-{{< include chapters/08-appendix.qmd >}}
+{{< include chapters/09-step4.qmd >}}
+
+{{< include chapters/10-outputs.qmd >}}
+
+{{< include chapters/99-appendix.qmd >}}

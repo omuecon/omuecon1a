@@ -35,11 +35,11 @@ step1_ui <- function() {
       conditionalPanel(
         "input['step1-student-format'] == 'worksheet'",
         p("1 回目"),
-        choose_file_ui("worksheet-1", "選択", "1 回目の評定ワークシート (CSV)"),
-        choose_dir_ui("submissions-1", "選択", "1 回目の提出ファイルのフォルダ（展開したもの）"),
+        choose_file_ui("worksheet-1", "評定ワークシート", "1 回目の評定ワークシート (CSV)"),
+        choose_dir_ui("submissions-1", "提出フォルダ", "1 回目の提出ファイルのフォルダ（展開したもの）"),
         p("再提出（任意）"),
-        choose_file_ui("worksheet-2", "選択", "再提出の評定ワークシート (CSV)"),
-        choose_dir_ui("submissions-2", "選択", "再提出の提出ファイルのフォルダ（展開したもの）"),
+        choose_file_ui("worksheet-2", "評定ワークシート", "再提出の評定ワークシート (CSV)"),
+        choose_dir_ui("submissions-2", "提出フォルダ", "再提出の提出ファイルのフォルダ（展開したもの）"),
         # 選んだパスは次回も復元されるので、再提出を使わない年は空欄に戻せるようにする
         actionButton(ns("clear-resubmission"), "再提出の選択をクリア",
                      class = "btn-light btn-sm mb-2"),
