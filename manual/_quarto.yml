@@ -12,7 +12,7 @@ date: today
 date-format: "YYYY年M月D日"
 toc: true
 toc-depth: 2
-number-sections: true
+number-sections: false
 
 format:
   html:
