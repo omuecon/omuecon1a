@@ -19,7 +19,7 @@
 
 ![修正の前](images/step3-before.png){width="85%"}
 
-結果が表示され、`_Result` フォルダに `2次_` で始まるファイルが出力されます。[2. マッチング](#sec-step2) と同じ手順で `2次_マッチMoodle用.html` を Moodle に掲示します。
+結果が表示され、`_Result` フォルダに `2次_` で始まるファイルが出力されます。[「2. マッチング」](#sec-step2) と同じ手順で `2次_マッチMoodle用.html` を Moodle に掲示します。
 
 ![修正の結果](images/step3-result.png){width="85%"}
 
