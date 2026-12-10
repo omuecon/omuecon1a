@@ -37,29 +37,26 @@
 - Test: `tests/testthat/test-preprocess.R`
 
 **Interfaces:**
-- Produces: `rank_problem(ranks, n_seminars)` → 問題の説明（`character(1)`）か `NULL`。`ranks` は読み込んだままの希望順位列（numeric / character / logical のいずれもありうる）
-- Produces: `student_ranks_problem(dir_student, n_seminars)` → 全学生ファイルの問題を「ファイル名: 説明」で並べた文字列か `NULL`（`xlsx_files()` で列挙）
+- Produces: `rank_problem(ranks)` → 問題の説明（`character(1)`）か `NULL`。`ranks` は読み込んだままの希望順位列（numeric / character / logical のいずれもありうる）
+- Produces: `student_ranks_problem(dir_student)` → 全学生ファイルの問題を「ファイル名: 説明」で並べた文字列か `NULL`（`xlsx_files()` で列挙）
 
 - [ ] **Step 1: 失敗するテストを書く**
 
 ```r
-test_that("rank_problem accepts blanks and integers 1..n", {
-  expect_null(rank_problem(c(1, NA, 2), n_seminars = 3))
-  expect_null(rank_problem(c(NA, NA, NA), n_seminars = 3))   # 全部空欄（logical 列）
-  expect_null(rank_problem(c(3, 1, NA), n_seminars = 3))     # 連番でなくてよい
+test_that("rank_problem accepts blanks and numbers 1..100", {
+  expect_null(rank_problem(c(1, NA, 2)))
+  expect_null(rank_problem(c(NA, NA, NA)))   # 全部空欄（logical 列）
+  expect_null(rank_problem(c(3, 50, 100)))   # 連番でなくてよい、100 まで可
+  expect_null(rank_problem(c(1, 1, 2)))      # 重複は可（乱数で順を決める）
+  expect_null(rank_problem(c(1.5, 2, NA)))   # 小数も可
 })
 
-test_that("rank_problem flags out-of-range, non-integer and text ranks", {
-  expect_match(rank_problem(c(0, 1, NA), 3), "0")
-  expect_match(rank_problem(c(-1, 1, NA), 3), "-1")
-  expect_match(rank_problem(c(1.5, 2, NA), 3), "1.5")
-  expect_match(rank_problem(c(4, 1, NA), 3), "4")
-  expect_match(rank_problem(c("1位", "2", NA), 3), "1位")
-  expect_match(rank_problem(c("１", "2", NA), 3), "１")      # 全角数字
-})
-
-test_that("rank_problem flags duplicated ranks", {
-  expect_match(rank_problem(c(1, 1, 2), 3), "重複")
+test_that("rank_problem flags text and out-of-range ranks", {
+  expect_match(rank_problem(c(0, 1, NA)), "0")
+  expect_match(rank_problem(c(-1, 1, NA)), "-1")
+  expect_match(rank_problem(c(101, 1, NA)), "101")
+  expect_match(rank_problem(c("1位", "2", NA)), "1位")
+  expect_match(rank_problem(c("１", "2", NA)), "１")      # 全角数字
 })
 ```
 
@@ -72,9 +69,9 @@ Expected: `could not find function "rank_problem"`
 
 - [ ] **Step 3: 実装**
 
-- `rank_problem()`: 空欄でない値を `suppressWarnings(as.numeric(as.character(x)))` で数値にし、NA・非整数・範囲外を元の表記のまま列挙。有効な値の重複は「重複」として別に列挙
-- `verify_student_excel(f, faculty)`: 教員名の確認の後で `rank_problem(x[[cols$student$rank]], nrow(faculty))` を呼び、問題があれば `warn_invalid()` で警告して `FALSE`
-- `step2_action()`: シード・テンプレートの確認の後、`matching_utils()` の前で `alert_problem(student_ranks_problem(rv[["students-dir"]], nrow(faculty_xlsx)))`
+- `rank_problem()`: 空欄でない値を `suppressWarnings(as.numeric(as.character(x)))` で数値にし、NA（文字）・1 未満・100 超えを元の表記のまま列挙
+- `verify_student_excel(f, faculty)`: 教員名の確認の後で `rank_problem(x[[cols$student$rank]])` を呼び、問題があれば `warn_invalid()` で警告して `FALSE`
+- `step2_action()`: シード・テンプレートの確認の後、`matching_utils()` の前で `alert_problem(student_ranks_problem(rv[["students-dir"]]))`
 
 - [ ] **Step 4: 全テストを実行して通ることを確認**
 
