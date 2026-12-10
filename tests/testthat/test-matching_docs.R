@@ -22,16 +22,6 @@ test_that("matching_table works", {
 })
 
 
-test_that("matched_count handles both matrix and list forms", {
-  # 定員スカラー時: ゼミ x 枠 の行列
-  m <- matrix(c(1, NA, 2, 3), nrow = 2)
-  expect_equal(matched_count(m), c(2, 1))
-
-  # 定員ベクトル時: ゼミごとのリスト
-  expect_equal(matched_count(list(c(1, NA), 3, integer(0))), c(1L, 1L, 0L))
-})
-
-
 test_that("notfull_table joins on ID only and keeps over-capacity rows", {
   cols <- the$cols
 
@@ -70,7 +60,8 @@ test_that("per-seminar slots flow through matching_compute and match_table", {
   slots <- c(1, 2, 3)
 
   result <- matching_compute(util, slots = slots)
-  expect_equal(matched_count(result$matched.colleges), slots)
+  count <- table(factor(result$match_table$Seminar, levels = colnames(util$Faculty)))
+  expect_equal(as.vector(count), slots)
 
   # 全ゼミ満席なので空きゼミ一覧は空
   df <- match_table(util, result, students_xlsx, faculty_xlsx, slots)

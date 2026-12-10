@@ -166,3 +166,27 @@ test_that("drop_blank_rows removes rows without a student", {
   )
   expect_equal(nrow(drop_blank_rows(change)), 1L)
 })
+
+
+test_that("rank_problem accepts blanks and numbers 1..100", {
+  expect_null(rank_problem(c(1, NA, 2)))
+  expect_null(rank_problem(c(NA, NA, NA)))   # 全部空欄（logical 列）
+  expect_null(rank_problem(c(3, 50, 100)))   # 連番でなくてよい、100 まで可
+  expect_null(rank_problem(c(1, 1, 2)))      # 重複は可（乱数で順を決める）
+  expect_null(rank_problem(c(1.5, 2, NA)))   # 小数も可
+})
+
+
+test_that("rank_problem flags text and out-of-range ranks", {
+  expect_match(rank_problem(c(0, 1, NA)), "使えない値: 0$")
+  expect_match(rank_problem(c(-1, 1, NA)), "使えない値: -1$")
+  expect_match(rank_problem(c(101, 1, NA)), "使えない値: 101$")
+  expect_match(rank_problem(c("1位", "2", NA)), "使えない値: 1位$")
+  expect_match(rank_problem(c("１", "2", NA)), "使えない値: １$")  # 全角数字
+  expect_match(rank_problem(c(0, 101, 3)), "使えない値: 0, 101$")
+})
+
+
+test_that("student_ranks_problem passes valid student files", {
+  expect_null(student_ranks_problem(test_path("samples", "good", "Students")))
+})

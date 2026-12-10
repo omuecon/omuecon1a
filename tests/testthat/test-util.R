@@ -31,3 +31,8 @@ test_that("xlsx_files skips Excel lock files", {
   expect_identical(xlsx_files(d), "STIDst1.xlsx")
   expect_identical(xlsx_files(d, full.names = TRUE), file.path(d, "STIDst1.xlsx"))
 })
+
+
+test_that("the seed record has a report file name", {
+  expect_identical(get_report(2, "seed"), "1次_乱数シード.txt")
+})
