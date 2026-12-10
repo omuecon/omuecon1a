@@ -4,14 +4,14 @@
 
 ## アプリのインストール
 
-RStudio を開き、左下の Console（コンソール）に次の 2 行を順に入力して Enter を押します。
+RStudio を開き、左下の Console（コンソール）に次を入力して Enter を押します。
 
 ```r
-install.packages("pak")
-pak::pak("omuecon/omuecon1a")
+install.packages("omuecon1a",
+  repos = c("https://omuecon.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
-アプリを新しい版に更新するときも、2 行目を実行します。
+アプリを新しい版に更新するときも、同じものを実行します。
 
 ## プロジェクトフォルダを作る
 
