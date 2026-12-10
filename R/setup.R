@@ -4,8 +4,8 @@ setup_excel_names <- function() {
 
   the$col_types <- list()
   the$col_types$admin_fc <- rlang::set_names(
-    c("text", "text", "text", "numeric"),
-    nm = unlist(the$cols$admin[c("fcid", "fcname", "classid", "slots")],
+    c("text", "text", "text"),
+    nm = unlist(the$cols$admin[c("fcid", "fcname", "classid")],
                 use.names = FALSE)
   )
   the$col_types$admin_st <- rlang::set_names(

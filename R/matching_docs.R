@@ -9,7 +9,7 @@ matched_count <- function(matched_colleges) {
 }
 
 
-match_table <- function(util, result, students_xlsx, faculty_xlsx) {
+match_table <- function(util, result, students_xlsx, faculty_xlsx, slots) {
   cols <- the$cols
   df <- list()
 
@@ -37,12 +37,12 @@ match_table <- function(util, result, students_xlsx, faculty_xlsx) {
     dplyr::group_by(!!.seminar) |>
     dplyr::mutate(!!cols$main$num := dplyr::row_number()) |>
     dplyr::ungroup() |>
-    dplyr::select(-dplyr::any_of(c(cols$admin$gpa, cols$admin$slots)))
+    dplyr::select(-!!cols$admin$gpa)
 
   df$notfull <- faculty_xlsx |>
     dplyr::mutate(
       !!cols$notfull$openslots :=
-        .data[[cols$admin$slots]] - matched_count(result$matched.colleges)
+        slots - matched_count(result$matched.colleges)
     ) |>
     dplyr::select(!!cols$notfull$seminar := !!cols$admin$fcname,
                   !!cols$notfull$openslots) |>
@@ -59,11 +59,11 @@ match_table <- function(util, result, students_xlsx, faculty_xlsx) {
 }
 
 
-# 配属数と定員から空きゼミ一覧を作る。空きなし・定員超過のゼミも含めた
+# 配属数と定員（slots: ゼミ一覧と同じ順のゼミ別ベクトル）から空きゼミ一覧を作る。空きなし・定員超過のゼミも含めた
 # 全ゼミ分を返し、公表用の絞り込み (空き枠 > 0) は呼び出し側で行う。
 # ゼミ一覧との突合は ID のみで行い、教員名は現在のゼミ一覧の値を使う
 # （ステップ間で教員名を修正しても対応が外れないようにするため）。
-notfull_table <- function(main, faculty_xlsx, exclude_starred = FALSE) {
+notfull_table <- function(main, faculty_xlsx, slots, exclude_starred = FALSE) {
   cols <- the$cols
   .num_matched <- "num_matched"
 
@@ -83,19 +83,19 @@ notfull_table <- function(main, faculty_xlsx, exclude_starred = FALSE) {
                          faculty_xlsx |> dplyr::pull(!!cols$admin$fcid))) |>
     dplyr::mutate(
       !!cols$notfull$openslots :=
-        .data[[cols$admin$slots]] - dplyr::coalesce(.data[[.num_matched]], 0L)
+        slots - dplyr::coalesce(.data[[.num_matched]], 0L)
     ) |>
     dplyr::select(!!cols$notfull$seminar := !!cols$admin$fcname,
                   !!cols$notfull$openslots)
 }
 
 
-wide_table <- function(df, faculty_xlsx) {
+wide_table <- function(df, faculty_xlsx, slots) {
   cols <- the$cols
   main <- df$main
 
   ## 通番列を作成（最大定員と実際の配属数の大きい方まで）
-  n_rows <- max(faculty_xlsx[[cols$admin$slots]], main[[cols$main$num]])
+  n_rows <- max(slots, main[[cols$main$num]])
   wide_id <- tibble::tibble(!!cols$wide$num := seq_len(n_rows))
 
   ## 教員ごとに列を作成、中身は空

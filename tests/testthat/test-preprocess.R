@@ -82,38 +82,18 @@ test_that("verification pass: well-formatted faculty excel", {
 })
 
 
-test_that("slots_problem validates the capacity column", {
-  faculty <- readxl::read_xlsx(test_path("samples", "good", "Admin", "faculty.xlsx"), 1)
-  slots_col <- the$cols$admin$slots
+test_that("slots_problem validates the uniform capacity", {
+  # 正常なら NULL（ゼミ 3 つ、各 10 名）
+  expect_null(slots_problem(rep(10L, 3)))
 
-  # 正常なら NULL
-  expect_null(slots_problem(faculty))
+  # Step0 の定員が空欄・0・非整数ならエラー
+  expect_match(slots_problem(rep(NA_integer_, 3)), "定員")
+  expect_match(slots_problem(rep(0, 3)), "定員")
+  expect_match(slots_problem(rep(2.5, 3)), "定員")
 
-  # 定員列がない
-  expect_match(slots_problem(faculty[setdiff(names(faculty), slots_col)]),
-               "定員列")
-
-  # 空欄・0・非整数はゼミ名入りで報告される
-  bad <- faculty
-  bad[[slots_col]] <- c(NA, 0, 2.5)
-  msg <- slots_problem(bad)
-  expect_match(msg, "教員A")
-  expect_match(msg, "教員B")
-  expect_match(msg, "教員C")
-
-  # 一部だけ不正なら、そのゼミだけ報告される
-  partly <- faculty
-  partly[[slots_col]] <- c(5, NA, 8)
-  expect_match(slots_problem(partly), "教員B")
-  expect_no_match(slots_problem(partly), "教員A")
-
-  # students_xlsx を渡すと総定員 >= 学生数もチェックされる
-  students <- readxl::read_xlsx(test_path("samples", "good", "Admin", "students.xlsx"), 1)
-  expect_null(slots_problem(faculty, students))
-
-  short <- faculty
-  short[[slots_col]] <- c(2, 2, 1)  # 合計 5 < 学生 6
-  expect_match(slots_problem(short, students), "総定員")
+  # 参加学生数を渡すと総定員 >= 学生数もチェックされる
+  expect_null(slots_problem(rep(2L, 3), n_students = 6))
+  expect_match(slots_problem(rep(2L, 3), n_students = 7), "総定員")
 })
 
 

@@ -87,7 +87,8 @@ step4_action <- function(rv, input, output, session) {
                           "ゼミ一覧のエクセルファイルが指定されていません。",
                           col_types = the$col_types$admin_fc)
 
-  if (alert_problem(slots_problem(faculty_xlsx))) {
+  slots <- rep(rv[["slots"]], nrow(faculty_xlsx))
+  if (alert_problem(slots_problem(slots))) {
     return(NULL)
   }
 
@@ -143,7 +144,7 @@ step4_action <- function(rv, input, output, session) {
     )
 
   ## 空きゼミ（進級判定除外者を除く。定員超過があれば警告して続行）
-  notfull_all <- notfull_table(df$main, faculty_xlsx, exclude_starred = TRUE)
+  notfull_all <- notfull_table(df$main, faculty_xlsx, slots, exclude_starred = TRUE)
   alert_problem(overcap_problem(notfull_all), title = "Warning!")
 
   df$notfull <- notfull_all |>
@@ -175,7 +176,7 @@ step4_action <- function(rv, input, output, session) {
   )
 
   ## 文書作成
-  wide <- wide_table(df, faculty_xlsx)
+  wide <- wide_table(df, faculty_xlsx, slots)
 
 
   ## 掲示確認用

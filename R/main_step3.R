@@ -87,7 +87,8 @@ step3_action <- function(rv, input, output, session) {
                           "ゼミ一覧のエクセルファイルが指定されていません。",
                           col_types = the$col_types$admin_fc)
 
-  if (alert_problem(slots_problem(faculty_xlsx))) {
+  slots <- rep(rv[["slots"]], nrow(faculty_xlsx))
+  if (alert_problem(slots_problem(slots))) {
     return(NULL)
   }
 
@@ -152,7 +153,7 @@ step3_action <- function(rv, input, output, session) {
     dplyr::group_by(.data[[cols$match$seminar]]) |>
     dplyr::mutate(!!cols$main$num := dplyr::row_number()) |>
     dplyr::ungroup() |>
-    dplyr::select(-dplyr::any_of(c(cols$admin$gpa, cols$admin$slots)))
+    dplyr::select(-!!cols$admin$gpa)
 
 
   ## 掲示用の配属ゼミ一覧
@@ -164,7 +165,7 @@ step3_action <- function(rv, input, output, session) {
     )
 
   ## 修正後の空きゼミ（定員超過があれば警告して続行）
-  notfull_all <- notfull_table(df$main, faculty_xlsx)
+  notfull_all <- notfull_table(df$main, faculty_xlsx, slots)
   alert_problem(overcap_problem(notfull_all), title = "Warning!")
 
   df$notfull <- notfull_all |>
@@ -199,7 +200,7 @@ step3_action <- function(rv, input, output, session) {
   )
 
   ## 文書作成
-  wide <- wide_table(df, faculty_xlsx)
+  wide <- wide_table(df, faculty_xlsx, slots)
 
 
   ## 掲示確認用

@@ -9,7 +9,6 @@ admin:
   stname: 氏名
   gpa: GPA
   classid: 授業コード
-  slots: 定員
 
 # 教員提出ファイルのシート構成
 seminar_meta:

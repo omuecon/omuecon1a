@@ -32,29 +32,18 @@ warn_invalid <- function(file, reason, items) {
 }
 
 
-# ゼミ一覧 (faculty.xlsx) の定員列を検証する。
+# ゼミ定員（Step0 で全ゼミ一律に指定し、ゼミの数だけ並べたベクトル）を検証する。
 # 問題があれば説明文字列を、なければ NULL を返す。
-# students_xlsx を渡すと総定員が学生数を満たすかも確認する
+# n_students（マッチングに参加する学生数）を渡すと総定員が足りるかも確認する
 # （不足すると未配属 (NA) の学生が生じるため、マッチング前に必須）。
-slots_problem <- function(faculty_xlsx, students_xlsx = NULL) {
-  cols <- the$cols
-
-  if (!cols$admin$slots %in% names(faculty_xlsx)) {
-    return(paste0("ゼミ一覧に定員列「", cols$admin$slots, "」がありません。"))
+slots_problem <- function(slots, n_students = NULL) {
+  if (anyNA(slots) || any(slots < 1) || any(slots != round(slots))) {
+    return("ゼミ定員 (Step0) が空欄または正の整数ではありません。")
   }
 
-  slots <- suppressWarnings(as.numeric(faculty_xlsx[[cols$admin$slots]]))
-  bad <- is.na(slots) | slots < 1 | slots != round(slots)
-  if (any(bad)) {
+  if (!is.null(n_students) && sum(slots) < n_students) {
     return(paste0(
-      "定員が空欄または正の整数ではありません: ",
-      paste(faculty_xlsx[[cols$admin$fcname]][bad], collapse = ", ")
-    ))
-  }
-
-  if (!is.null(students_xlsx) && sum(slots) < nrow(students_xlsx)) {
-    return(paste0(
-      "総定員 (", sum(slots), ") が学生数 (", nrow(students_xlsx),
+      "総定員 (", sum(slots), ") が学生数 (", n_students,
       ") より少ないため、全員を配属できません。定員を見直してください。"
     ))
   }

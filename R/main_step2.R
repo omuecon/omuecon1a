@@ -74,9 +74,8 @@ step2_action <- function(rv, input, output, session) {
                           "ゼミ一覧のエクセルファイルが指定されていません。",
                           col_types = the$col_types$admin_fc)
 
-  if (alert_problem(slots_problem(faculty_xlsx, students_xlsx))) {
-    return(NULL)
-  }
+  # 定員は Step0 で全ゼミ一律に指定する
+  slots <- rep(rv[["slots"]], nrow(faculty_xlsx))
 
   util <- matching_utils(
     student_list = students_xlsx,
@@ -87,9 +86,14 @@ step2_action <- function(rv, input, output, session) {
     seed = rv[["random-seed"]]
   )
 
-  # DAアルゴリズムによるマッチング（定員はゼミ一覧の定員列から）
-  result <- matching_compute(util, slots = faculty_xlsx[[the$cols$admin$slots]])
-  df <- match_table(util, result, students_xlsx, faculty_xlsx)
+  # 総定員は、ファイルを提出してマッチングに参加する学生の数と比べる
+  if (alert_problem(slots_problem(slots, n_students = ncol(util$Student)))) {
+    return(NULL)
+  }
+
+  # DAアルゴリズムによるマッチング
+  result <- matching_compute(util, slots = slots)
+  df <- match_table(util, result, students_xlsx, faculty_xlsx, slots)
 
   # 結果の保存
   matching_result <- list(
@@ -104,7 +108,7 @@ step2_action <- function(rv, input, output, session) {
 
   ## 文書作成
 
-  wide <- wide_table(df, faculty_xlsx)
+  wide <- wide_table(df, faculty_xlsx, slots)
 
   readr::write_excel_csv(
     df$notfull,
