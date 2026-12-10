@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Step2 のマッチングを 2 段階にし、満席ゼミにランダムなマッチが残らないようにする。使ったシードを結果フォルダに記録する。
+**Goal:** 学生の希望順位を検証したうえで、Step2 のマッチングを 2 段階にし、満席ゼミにランダムなマッチが残らないようにする。使ったシードを結果フォルダに記録する。
 
 **Architecture:** `matching_compute()`（`R/matching.R`）の中身だけを 2 回の `matchingR::galeShapley.collegeAdmissions()` に置き換える。戻り値の `match_table` の形は変えず、段階は `result$stage` に別に持つ。空きゼミ一覧は配属表から数える `notfull_table()` に寄せる。
 
@@ -21,15 +21,71 @@
 
 ## Review Focus
 
-1. どのゼミにも順位を書いていない学生 → 全員 2 段階目に回り、配属される（Task 1 のテスト）
-2. 1 段階目で全員決まる（あぶれ 0 人）→ 2 段階目を呼ばずに返る（Task 1 のテスト）
-3. 2 段階目の対象が学生 1 人・ゼミ 1 つ → 行列が落ちない（`drop = FALSE`、Task 1 のテスト）
-4. 新しい step2.rds を読む Step3/4 → 出力 CSV の列が変わらない（Task 2 の通し確認）
-5. 2 段階目の上限不足 → 何も書かずに止まり、理由が画面に出る（Task 1 のテスト + Task 2 の通し確認）
+1. どのゼミにも順位を書いていない学生 → 全員 2 段階目に回り、配属される（Task 2 のテスト）
+2. 1 段階目で全員決まる（あぶれ 0 人）→ 2 段階目を呼ばずに返る（Task 2 のテスト）
+3. 2 段階目の対象が学生 1 人・ゼミ 1 つ → 行列が落ちない（`drop = FALSE`、Task 2 のテスト）
+4. 新しい step2.rds を読む Step3/4 → 出力 CSV の列が変わらない（Task 3 の通し確認）
+5. 2 段階目の上限不足 → 何も書かずに止まり、理由が画面に出る（Task 2 のテスト + Task 3 の通し確認）
 
 ---
 
-### Task 1: 2 段階の `matching_compute()`
+### Task 1: 学生の希望順位の検証
+
+**Files:**
+- Modify: `R/preprocess.R`（`rank_problem()` を追加、`verify_student_excel()` から呼ぶ）
+- Modify: `R/main_step2.R`（`matching_utils()` の前に全学生ファイルを検査）
+- Test: `tests/testthat/test-preprocess.R`
+
+**Interfaces:**
+- Produces: `rank_problem(ranks, n_seminars)` → 問題の説明（`character(1)`）か `NULL`。`ranks` は読み込んだままの希望順位列（numeric / character / logical のいずれもありうる）
+- Produces: `student_ranks_problem(dir_student, n_seminars)` → 全学生ファイルの問題を「ファイル名: 説明」で並べた文字列か `NULL`（`xlsx_files()` で列挙）
+
+- [ ] **Step 1: 失敗するテストを書く**
+
+```r
+test_that("rank_problem accepts blanks and integers 1..n", {
+  expect_null(rank_problem(c(1, NA, 2), n_seminars = 3))
+  expect_null(rank_problem(c(NA, NA, NA), n_seminars = 3))   # 全部空欄（logical 列）
+  expect_null(rank_problem(c(3, 1, NA), n_seminars = 3))     # 連番でなくてよい
+})
+
+test_that("rank_problem flags out-of-range, non-integer and text ranks", {
+  expect_match(rank_problem(c(0, 1, NA), 3), "0")
+  expect_match(rank_problem(c(-1, 1, NA), 3), "-1")
+  expect_match(rank_problem(c(1.5, 2, NA), 3), "1.5")
+  expect_match(rank_problem(c(4, 1, NA), 3), "4")
+  expect_match(rank_problem(c("1位", "2", NA), 3), "1位")
+  expect_match(rank_problem(c("１", "2", NA), 3), "１")      # 全角数字
+})
+
+test_that("rank_problem flags duplicated ranks", {
+  expect_match(rank_problem(c(1, 1, 2), 3), "重複")
+})
+```
+
+`student_ranks_problem()` は、`tests/testthat/samples/good/Students` で `NULL` になることを確認する。
+
+- [ ] **Step 2: 失敗を確認**
+
+Run: `Rscript -e 'testthat::test_local(filter="preprocess", reporter="summary")'`
+Expected: `could not find function "rank_problem"`
+
+- [ ] **Step 3: 実装**
+
+- `rank_problem()`: 空欄でない値を `suppressWarnings(as.numeric(as.character(x)))` で数値にし、NA・非整数・範囲外を元の表記のまま列挙。有効な値の重複は「重複」として別に列挙
+- `verify_student_excel(f, faculty)`: 教員名の確認の後で `rank_problem(x[[cols$student$rank]], nrow(faculty))` を呼び、問題があれば `warn_invalid()` で警告して `FALSE`
+- `step2_action()`: シード・テンプレートの確認の後、`matching_utils()` の前で `alert_problem(student_ranks_problem(rv[["students-dir"]], nrow(faculty_xlsx)))`
+
+- [ ] **Step 4: 全テストを実行して通ることを確認**
+
+Run: `Rscript -e 'testthat::test_local(reporter="summary")'`
+Expected: 全件パス
+
+- [ ] **Step 5: コミット**
+
+---
+
+### Task 2: 2 段階の `matching_compute()`
 
 **Files:**
 - Modify: `R/matching.R`（`matching_compute()`）
@@ -106,7 +162,7 @@ Expected: 全件パス
 
 ---
 
-### Task 2: 空きゼミ一覧の計算元・シードの記録・通し確認
+### Task 3: 空きゼミ一覧の計算元・シードの記録・通し確認
 
 **Files:**
 - Modify: `R/matching_docs.R`（`match_table()` の `df$notfull`、`matched_count()` の削除）
@@ -115,7 +171,7 @@ Expected: 全件パス
 - Test: `tests/testthat/test-matching_docs.R`
 
 **Interfaces:**
-- Consumes: Task 1 の `matching_compute()`、既存の `notfull_table(main, faculty_xlsx, slots, exclude_starred = FALSE)`
+- Consumes: Task 2 の `matching_compute()`、既存の `notfull_table(main, faculty_xlsx, slots, exclude_starred = FALSE)`
 - Produces: `get_report(2, "seed")` → `"1次_乱数シード.txt"`
 
 - [ ] **Step 1: テストを直す**
