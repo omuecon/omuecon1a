@@ -52,6 +52,44 @@ slots_problem <- function(slots, n_students = NULL) {
 }
 
 
+# ファイル名から ID を取り、一覧の ID に大文字・小文字を区別せずに合わせる。
+# Windows はファイル名の大小を区別しないので、書き方の違いでゼミを見失わないようにする。
+# 一覧に無い ID はそのまま返す。nc を渡すと先頭 nc 文字を ID とする（学生ファイル）。
+file_id <- function(f, ids, nc = NULL) {
+  x <- tools::file_path_sans_ext(basename(f))
+  if (!is.null(nc)) x <- substr(x, 1, nc)
+  i <- match(toupper(x), toupper(ids))
+  ifelse(is.na(i), x, ids[i])
+}
+
+
+# ゼミ一覧・学生一覧と、フォルダのファイル名が合っているかを確かめる。
+# 合わないと効用行列を組めず、R の「添え字が範囲外」で止まるので、名前を出して先に止める。
+file_ids_problem <- function(faculty_xlsx, students_xlsx, dir_faculty, dir_student, nc) {
+  cols <- the$cols
+  fc_ids <- faculty_xlsx[[cols$admin$fcid]]
+  st_ids <- students_xlsx[[cols$admin$stid]]
+  fc_files <- file_id(xlsx_files(dir_faculty), fc_ids)
+  st_files <- file_id(xlsx_files(dir_student), st_ids, nc)
+
+  no_file <- setdiff(fc_ids, fc_files)
+  unknown <- setdiff(st_files, st_ids)
+  problems <- c(
+    if (length(no_file) > 0)
+      paste0("教員ファイルが無いゼミ: ", paste(no_file, collapse = ", ")),
+    if (length(unknown) > 0)
+      paste0("学生一覧に無い学生ファイル: ", paste(unknown, collapse = ", "))
+  )
+  if (length(problems) == 0) {
+    return(NULL)
+  }
+  paste0(
+    "ゼミ一覧・学生一覧と、フォルダのファイル名が合いません。",
+    paste0(" ", problems, "。", collapse = "")
+  )
+}
+
+
 # 効用行列に NA が残っていれば、どのゼミのどの学生かを示すメッセージを返す。
 # 教員側の NA は matchingR が黙って受け入れ、配属を歪めるため、マッチング前に止める。
 # GPA の欠け（GPA加算ありのゼミ）や、教員ファイルにない学生で生じる。
