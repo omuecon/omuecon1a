@@ -112,6 +112,27 @@ wide_table <- function(df, faculty_xlsx, slots) {
 }
 
 
+# 配属ごとに、学生がそのゼミに書いた希望順位と、教員側の評価を並べる。
+# ゼミ一覧の順、ゼミの中は教員側評価の高い順（同点を分けた乱数込みの順）。
+# 希望順位を書いていないゼミへの配属は NA。評価は GPA 加算ありならその和。
+score_table <- function(util, match_table, faculty_xlsx) {
+  pair <- cbind(match_table$Student, match_table$Seminar)
+  score <- util$Faculty[pair]
+  rank <- 100 - round(util$Student[pair[, 2:1, drop = FALSE]])
+  rank[rank == 100] <- NA
+  out <- data.frame(
+    教員ID = match_table$Seminar,
+    学生ID = match_table$Student,
+    希望順位 = as.integer(rank),
+    教員側評価 = round(score, 2) + 0  # -0 を 0 にする
+  )
+  o <- order(match(out$教員ID, faculty_xlsx[[the$cols$admin$fcid]]), -score)
+  out <- out[o, ]
+  rownames(out) <- NULL
+  out
+}
+
+
 eyeballing <- function(util) {
   util_st_rounded <- 100 - round(util$Student)
   utils::write.csv(
