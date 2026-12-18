@@ -112,24 +112,34 @@ wide_table <- function(df, faculty_xlsx, slots) {
 }
 
 
-# 配属ごとに、学生がそのゼミに書いた希望順位と、教員側の評価を並べる。
-# ゼミ一覧の順、ゼミの中は教員側評価の高い順（同点を分けた乱数込みの順）。
-# 希望順位を書いていないゼミへの配属は NA。評価は GPA 加算ありならその和。
-score_table <- function(util, match_table, faculty_xlsx) {
-  pair <- cbind(match_table$Student, match_table$Seminar)
-  score <- util$Faculty[pair]
-  rank <- 100 - round(util$Student[pair[, 2:1, drop = FALSE]])
-  rank[rank == 100] <- NA
-  out <- data.frame(
-    教員ID = match_table$Seminar,
-    学生ID = match_table$Student,
-    希望順位 = as.integer(rank),
-    教員側評価 = round(score, 2) + 0  # -0 を 0 にする
+# 配属ごとに、学生がそのゼミに書いた希望順位と、教員側の評価を並べる（並びは match_table のまま）。
+# 2 段階目の配属は順位を書いていないゼミなので、希望順位は NA。
+# 評価は GPA 加算ありならその和で、同点を分ける小さな乱数が付いたまま。
+placements <- function(util, result) {
+  mt <- result$match_table
+  pair <- cbind(mt$Student, mt$Seminar)
+  rank <- as.integer(100 - round(util$Student[pair[, 2:1, drop = FALSE]]))
+  rank[result$stage[mt$Student] == 2L] <- NA
+  tibble::tibble(
+    Student = mt$Student,
+    Seminar = mt$Seminar,
+    rank = rank,
+    score = util$Faculty[pair]
   )
-  o <- order(match(out$教員ID, faculty_xlsx[[the$cols$admin$fcid]]), -score)
-  out <- out[o, ]
-  rownames(out) <- NULL
-  out
+}
+
+
+# 1次_マッチ教員評価.csv の表。ゼミ一覧の順、ゼミの中は教員側評価の高い順
+# （同点を分けた乱数込みの順）。
+score_table <- function(util, result, faculty_xlsx) {
+  p <- placements(util, result)
+  p <- p[order(match(p$Seminar, faculty_xlsx[[the$cols$admin$fcid]]), -p$score), ]
+  data.frame(
+    教員ID = p$Seminar,
+    学生ID = p$Student,
+    希望順位 = p$rank,
+    教員側評価 = round(p$score, 2) + 0  # -0 を 0 にする
+  )
 }
 
 
@@ -188,18 +198,13 @@ statistics <- function(util, result) {
   cols <- the$cols
   util_st_rounded <- 100 - round(util$Student)
 
-  match_stat <- result$match_table
-  match_stat[cols$stat$rank] <- 0L
-  local({
-    for (i in seq_len(nrow(match_stat))) {
-      student <- match_stat[i, cols$match$student] |> dplyr::pull()
-      seminar <- match_stat[i, cols$match$seminar] |> dplyr::pull()
-      match_stat[i, cols$stat$rank] <<- util_st_rounded[seminar, student]
-    }
-  })
-
-  ## 100は大きすぎるので減らす
-  match_stat[match_stat[cols$stat$rank] == 100, cols$stat$rank] <- 50 # 未入力は50
+  # 順位を書いていないゼミへの配属は 50 とする（100 ではグラフに大きすぎる）
+  match_stat <- placements(util, result) |>
+    dplyr::transmute(
+      !!cols$match$student := .data$Student,
+      !!cols$match$seminar := .data$Seminar,
+      !!cols$stat$rank := dplyr::coalesce(.data$rank, 50L)
+    )
 
   # いくつのゼミに順位付けしたか？
   num_ranked_profs <-

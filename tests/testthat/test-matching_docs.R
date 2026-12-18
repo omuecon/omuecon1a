@@ -81,7 +81,9 @@ test_that("score_table lists each placement with rank and faculty score", {
   mt <- tibble::tibble(Student = c("s1", "s2", "s3"), Seminar = c("A", "A", "B"))
   faculty <- tibble::tibble(ID = c("B", "A"), 教員名 = c("教員B", "教員A"))
 
-  out <- score_table(util, mt, faculty)
+  # s2 は A に順位を書いておらず、2 段階目で A に入った
+  result <- list(match_table = mt, stage = c(s1 = 1L, s2 = 2L, s3 = 1L))
+  out <- score_table(util, result, faculty)
 
   expect_identical(names(out), c("教員ID", "学生ID", "希望順位", "教員側評価"))
   expect_identical(out$教員ID, c("B", "A", "A"))
