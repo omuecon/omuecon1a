@@ -129,7 +129,7 @@ placements <- function(util, result) {
 }
 
 
-# 1次_マッチ教員評価.csv の表。ゼミ一覧の順、ゼミの中は教員側評価の高い順
+# 1次_マッチスコア付き.csv の表。ゼミ一覧の順、ゼミの中は教員側評価の高い順
 # （同点を分けた乱数込みの順）。
 score_table <- function(util, result, faculty_xlsx) {
   p <- placements(util, result)
