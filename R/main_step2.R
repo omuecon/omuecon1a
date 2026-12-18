@@ -221,12 +221,11 @@ step2_action <- function(rv, input, output, session) {
 
 
   ## =============================================================================
-  ## 【1次_チェック_マッチスコア表.csv】教員ID, 学生ID, 希望順位, 教員側評価
+  ## 【1次_チェック_マッチスコア表.csv】教員ID, 学籍番号, 希望順位, 教員側評価
   ## =============================================================================
   readr::write_excel_csv(
     score_table(util, result, faculty_xlsx),
-    file = file.path(rv[["results-dir"]], get_report(2, "score")),
-    na = "NA"
+    file = file.path(rv[["results-dir"]], get_report(2, "score"))
   )
 
   ## =============================================================================

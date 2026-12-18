@@ -112,33 +112,37 @@ wide_table <- function(df, faculty_xlsx, slots) {
 }
 
 
-# 配属ごとに、学生がそのゼミに書いた希望順位と、教員側の評価を並べる（並びは match_table のまま）。
+# 配属表 (result$match_table) に、学生がそのゼミに書いた希望順位 rank と、
+# 教員側の評価 score を足す。
 # 2 段階目の配属は順位を書いていないゼミなので、希望順位は NA。
 # 評価は GPA 加算ありならその和で、同点を分ける小さな乱数が付いたまま。
 placements <- function(util, result) {
+  cols <- the$cols
   mt <- result$match_table
-  pair <- cbind(mt$Student, mt$Seminar)
-  rank <- as.integer(100 - round(util$Student[pair[, 2:1, drop = FALSE]]))
-  rank[result$stage[mt$Student] == 2L] <- NA
-  tibble::tibble(
-    Student = mt$Student,
-    Seminar = mt$Seminar,
-    rank = rank,
-    score = util$Faculty[pair]
-  )
+  student <- mt[[cols$match$student]]
+  seminar <- mt[[cols$match$seminar]]
+
+  rank <- as.integer(100 - round(util$Student[cbind(seminar, student)]))
+  rank[result$stage[student] == 2L] <- NA
+
+  mt$rank <- rank
+  mt$score <- util$Faculty[cbind(student, seminar)]
+  mt
 }
 
 
 # 1次_チェック_マッチスコア表.csv の表。ゼミ一覧の順、ゼミの中は教員側評価の高い順
 # （同点を分けた乱数込みの順）。
 score_table <- function(util, result, faculty_xlsx) {
+  cols <- the$cols
   p <- placements(util, result)
-  p <- p[order(match(p$Seminar, faculty_xlsx[[the$cols$admin$fcid]]), -p$score), ]
-  data.frame(
-    教員ID = p$Seminar,
-    学生ID = p$Student,
-    希望順位 = p$rank,
-    教員側評価 = round(p$score, 2) + 0  # -0 を 0 にする
+  p <- p[order(match(p[[cols$match$seminar]], faculty_xlsx[[cols$admin$fcid]]),
+               -p$score), ]
+  tibble::tibble(
+    !!cols$score$fcid := p[[cols$match$seminar]],
+    !!cols$score$stid := p[[cols$match$student]],
+    !!cols$score$rank := p$rank,
+    !!cols$score$point := round(p$score, 2) + 0  # -0 を 0 にする
   )
 }
 
@@ -200,11 +204,8 @@ statistics <- function(util, result) {
 
   # 順位を書いていないゼミへの配属は 50 とする（100 ではグラフに大きすぎる）
   match_stat <- placements(util, result) |>
-    dplyr::transmute(
-      !!cols$match$student := .data$Student,
-      !!cols$match$seminar := .data$Seminar,
-      !!cols$stat$rank := dplyr::coalesce(.data$rank, 50L)
-    )
+    dplyr::mutate(!!cols$stat$rank := dplyr::coalesce(.data$rank, 50L)) |>
+    dplyr::select(-"rank", -"score")
 
   # いくつのゼミに順位付けしたか？
   num_ranked_profs <-

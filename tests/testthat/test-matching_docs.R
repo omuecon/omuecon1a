@@ -79,17 +79,19 @@ test_that("score_table lists each placement with rank and faculty score", {
           10, 20, 83.2)             # B から見た s1, s2, s3（GPA 加算で小数）
   util <- mk_util(st, fc, c("A", "B"), c("s1", "s2", "s3"))
   mt <- tibble::tibble(Student = c("s1", "s2", "s3"), Seminar = c("A", "A", "B"))
-  faculty <- tibble::tibble(ID = c("B", "A"), 教員名 = c("教員B", "教員A"))
+  cols <- the$cols
+  faculty <- tibble::tibble(!!cols$admin$fcid := c("B", "A"))
 
   # s2 は A に順位を書いておらず、2 段階目で A に入った
   result <- list(match_table = mt, stage = c(s1 = 1L, s2 = 2L, s3 = 1L))
   out <- score_table(util, result, faculty)
 
-  expect_identical(names(out), c("教員ID", "学生ID", "希望順位", "教員側評価"))
-  expect_identical(out$教員ID, c("B", "A", "A"))
-  expect_identical(out$学生ID, c("s3", "s1", "s2"))
-  expect_identical(out$希望順位, c(1L, 1L, NA))
-  expect_equal(out$教員側評価, c(83.2, 80, 0))
+  sc <- cols$score
+  expect_identical(names(out), c(sc$fcid, sc$stid, sc$rank, sc$point))
+  expect_identical(out[[sc$fcid]], c("B", "A", "A"))
+  expect_identical(out[[sc$stid]], c("s3", "s1", "s2"))
+  expect_identical(out[[sc$rank]], c(1L, 1L, NA))
+  expect_equal(out[[sc$point]], c(83.2, 80, 0))
   # 空欄の評価は小さな負の乱数で -0 に丸まりうる。CSV に "-0" と出さない
-  expect_identical(1 / out$教員側評価[3], Inf)
+  expect_identical(1 / out[[sc$point]][3], Inf)
 })
