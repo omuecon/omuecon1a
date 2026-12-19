@@ -67,3 +67,31 @@ test_that("per-seminar slots flow through matching_compute and match_table", {
   df <- match_table(util, result, students_xlsx, faculty_xlsx, slots)
   expect_equal(nrow(df$notfull), 0L)
 })
+
+
+test_that("score_table lists each placement with rank and faculty score", {
+  # 学生側: ゼミ x 学生。100 - 順位（空欄は 0 付近）
+  st <- c(99.004, 0.003,   # s1: A に 1 位, B は空欄
+          0.002, 98.996,   # s2: A は空欄, B に 1 位
+          97.99, 99.01)    # s3: A に 2 位, B に 1 位
+  # 教員側: 学生 x ゼミ
+  fc <- c(80.004, -0.004, 90.001,   # A から見た s1, s2（評価が空欄）, s3
+          10, 20, 83.2)             # B から見た s1, s2, s3（GPA 加算で小数）
+  util <- mk_util(st, fc, c("A", "B"), c("s1", "s2", "s3"))
+  mt <- tibble::tibble(Student = c("s1", "s2", "s3"), Seminar = c("A", "A", "B"))
+  cols <- the$cols
+  faculty <- tibble::tibble(!!cols$admin$fcid := c("B", "A"))
+
+  # s2 は A に順位を書いておらず、2 段階目で A に入った
+  result <- list(match_table = mt, stage = c(s1 = 1L, s2 = 2L, s3 = 1L))
+  out <- score_table(util, result, faculty)
+
+  sc <- cols$score
+  expect_identical(names(out), c(sc$fcid, sc$stid, sc$rank, sc$point))
+  expect_identical(out[[sc$fcid]], c("B", "A", "A"))
+  expect_identical(out[[sc$stid]], c("s3", "s1", "s2"))
+  expect_identical(out[[sc$rank]], c(1L, 1L, NA))
+  expect_equal(out[[sc$point]], c(83.2, 80, 0))
+  # 空欄の評価は小さな負の乱数で -0 に丸まりうる。CSV に "-0" と出さない
+  expect_identical(1 / out[[sc$point]][3], Inf)
+})

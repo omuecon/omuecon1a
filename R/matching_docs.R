@@ -112,6 +112,41 @@ wide_table <- function(df, faculty_xlsx, slots) {
 }
 
 
+# 配属表 (result$match_table) に、学生がそのゼミに書いた希望順位 rank と、
+# 教員側の評価 score を足す。
+# 2 段階目の配属は順位を書いていないゼミなので、希望順位は NA。
+# 評価は GPA 加算ありならその和で、同点を分ける小さな乱数が付いたまま。
+placements <- function(util, result) {
+  cols <- the$cols
+  mt <- result$match_table
+  student <- mt[[cols$match$student]]
+  seminar <- mt[[cols$match$seminar]]
+
+  rank <- as.integer(100 - round(util$Student[cbind(seminar, student)]))
+  rank[result$stage[student] == 2L] <- NA
+
+  mt$rank <- rank
+  mt$score <- util$Faculty[cbind(student, seminar)]
+  mt
+}
+
+
+# 1次_チェック_マッチスコア表.csv の表。ゼミ一覧の順、ゼミの中は教員側評価の高い順
+# （同点を分けた乱数込みの順）。
+score_table <- function(util, result, faculty_xlsx) {
+  cols <- the$cols
+  p <- placements(util, result)
+  p <- p[order(match(p[[cols$match$seminar]], faculty_xlsx[[cols$admin$fcid]]),
+               -p$score), ]
+  tibble::tibble(
+    !!cols$score$fcid := p[[cols$match$seminar]],
+    !!cols$score$stid := p[[cols$match$student]],
+    !!cols$score$rank := p$rank,
+    !!cols$score$point := round(p$score, 2) + 0  # -0 を 0 にする
+  )
+}
+
+
 eyeballing <- function(util) {
   util_st_rounded <- 100 - round(util$Student)
   utils::write.csv(
@@ -167,18 +202,10 @@ statistics <- function(util, result) {
   cols <- the$cols
   util_st_rounded <- 100 - round(util$Student)
 
-  match_stat <- result$match_table
-  match_stat[cols$stat$rank] <- 0L
-  local({
-    for (i in seq_len(nrow(match_stat))) {
-      student <- match_stat[i, cols$match$student] |> dplyr::pull()
-      seminar <- match_stat[i, cols$match$seminar] |> dplyr::pull()
-      match_stat[i, cols$stat$rank] <<- util_st_rounded[seminar, student]
-    }
-  })
-
-  ## 100は大きすぎるので減らす
-  match_stat[match_stat[cols$stat$rank] == 100, cols$stat$rank] <- 50 # 未入力は50
+  # 順位を書いていないゼミへの配属は 50 とする（100 ではグラフに大きすぎる）
+  match_stat <- placements(util, result) |>
+    dplyr::mutate(!!cols$stat$rank := dplyr::coalesce(.data$rank, 50L)) |>
+    dplyr::select(-"rank", -"score")
 
   # いくつのゼミに順位付けしたか？
   num_ranked_profs <-

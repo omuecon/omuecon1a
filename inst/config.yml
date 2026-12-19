@@ -41,6 +41,11 @@ moodle:
   seminar: 配属ゼミ
 wide:
   num: 通番
+score:
+  fcid: 教員ID
+  stid: 学籍番号
+  rank: 希望順位
+  point: 教員側評価
 stat:
   rank: Rank
   numranked: NumRanked
