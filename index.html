@@ -2290,7 +2290,7 @@ font-size: 1.1rem; font-weight: 700; color: var(--accent);
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title">専門演習1A マッチングアプリ 操作マニュアル</h1>
-<p class="subtitle lead">omuecon1a 0.2.3</p>
+<p class="subtitle lead">omuecon1a 0.2.4</p>
 </div>
 
 
@@ -2301,7 +2301,7 @@ font-size: 1.1rem; font-weight: 700; color: var(--accent);
     <div>
     <div class="quarto-title-meta-heading">公開</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">2026年12月15日</p>
+      <p class="date">2026年12月19日</p>
     </div>
   </div>
   
@@ -3040,7 +3040,7 @@ font-size: 1.1rem; font-weight: 700; color: var(--accent);
 </tr>
 </tbody>
 </table>
-<p>ほかに、ゼミごとの配属学生の一覧（<code>〜_マッチ名前入り.csv</code>、<code>〜_マッチ学籍番号.csv</code>）と、確認用のファイル（<code>1次_チェック_〜</code>）が出力されます。<code>step2.rds</code> などの <code>.rds</code> ファイルは、次の Step に結果を引き継ぐためのものなので、削除しないでください。</p>
+<p>ほかに、ゼミごとの配属学生の一覧（<code>〜_マッチ名前入り.csv</code>、<code>〜_マッチ学籍番号.csv</code>）と、確認用のファイル（<code>1次_チェック_〜</code>）が出力されます。確認用のファイルのうち <code>1次_チェック_マッチスコア表.csv</code> には、配属ごとに教員 ID、学籍番号、希望順位、教員側の評価が、ゼミの中で評価の高い順に並びます。希望順位を書いていないゼミへの配属は NA です。教員側の評価は、GPA を加算するゼミでは加算した後の値で、評価が空欄の学生は 0 点です。<code>step2.rds</code> などの <code>.rds</code> ファイルは、次の Step に結果を引き継ぐためのものなので、削除しないでください。</p>
 </section>
 <section id="sec-algorithm" class="level1 unnumbered">
 <h1 class="unnumbered">付録: 配属の決め方</h1>
